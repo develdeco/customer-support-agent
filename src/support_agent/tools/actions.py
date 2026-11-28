@@ -70,19 +70,27 @@ async def replay_executed(ctx: ToolContext, plan: ActionPlan) -> ToolResult | No
     return None
 
 
-async def advance(ctx: ToolContext, plan: ActionPlan) -> ToolResult:
-    matches = _matching(ctx, plan)
-    for action in matches:
+def confirmed_action(ctx: ToolContext, plan: ActionPlan) -> PendingAction | None:
+    """The matching action the customer confirmed in a message after it was proposed."""
+    for action in _matching(ctx, plan):
         if (
             action.status is PendingActionStatus.CONFIRMED
             and action.confirmed_by_message_id is not None
             and action.confirmed_by_message_id > action.proposed_after_message_id
         ):
-            result = await plan.execute(action.id)
-            if result.ok:
-                action.status = PendingActionStatus.EXECUTED
-                action.executed_at = ctx.clock()
-            return result
+            return action
+    return None
+
+
+async def advance(ctx: ToolContext, plan: ActionPlan) -> ToolResult:
+    matches = _matching(ctx, plan)
+    confirmed = confirmed_action(ctx, plan)
+    if confirmed is not None:
+        result = await plan.execute(confirmed.id)
+        if result.ok:
+            confirmed.status = PendingActionStatus.EXECUTED
+            confirmed.executed_at = ctx.clock()
+        return result
     for action in matches:
         if action.status is PendingActionStatus.PROPOSED:
             return _needs_confirmation(action)

@@ -29,7 +29,12 @@ from support_agent.contracts.tools import (
     ToolResult,
     ToolStatus,
 )
-from support_agent.tools.actions import ActionPlan, advance, replay_executed
+from support_agent.tools.actions import (
+    ActionPlan,
+    advance,
+    confirmed_action,
+    replay_executed,
+)
 from support_agent.tools.definitions import (
     CancelOrderInput,
     IssueRefundInput,
@@ -54,7 +59,7 @@ def guarded(handler: Handler) -> Handler:
         except TransientCommerceError:
             raise
         except OrderNotFound:
-            return _not_found(getattr(args, "order_number", ""))
+            return _not_found()
         except NotEligible as exc:
             return ToolResult(
                 status=ToolStatus.DENIED,
@@ -84,11 +89,11 @@ def unverified() -> ToolResult:
     )
 
 
-def _not_found(order_number: str) -> ToolResult:
+def _not_found() -> ToolResult:
     # One message for "does not exist" and "belongs to someone else": no existence leak.
     return ToolResult(
         status=ToolStatus.NOT_FOUND,
-        message=f"No order {order_number.upper()} was found on this customer's account.",
+        message="No order with that number was found on this customer's account.",
     )
 
 
@@ -110,7 +115,7 @@ async def _owned_order(ctx: ToolContext, order_number: str) -> Order | ToolResul
         return unverified()
     order = await ctx.commerce.get_order(order_number)
     if order is None or order.customer_id != ctx.state.customer_id:
-        return _not_found(order_number)
+        return _not_found()
     return order
 
 
@@ -315,24 +320,28 @@ async def issue_refund(args: IssueRefundInput, ctx: ToolContext) -> ToolResult:
             message=f"{snapshot.eligibility.explanation} No refund can be issued.",
             guardrail=_guardrail_for(snapshot.eligibility.reason.value),
         )
-    live = await ctx.commerce.check_refund_eligibility(number)
-    ctx.state.eligibility_checks[number] = EligibilitySnapshot(
-        eligibility=live, checked_at=ctx.clock()
-    )
-    if not live.eligible:
-        return ToolResult(
-            status=ToolStatus.DENIED,
-            message=f"{live.explanation} No refund can be issued.",
-            guardrail=_guardrail_for(live.reason.value),
+    # A confirmed action is executed by the service, which re-checks eligibility and the maximum
+    # inside its own locked transaction (and replays by key if an earlier attempt committed), so
+    # the pre-check here is only for proposals.
+    if confirmed_action(ctx, plan) is None:
+        live = await ctx.commerce.check_refund_eligibility(number)
+        ctx.state.eligibility_checks[number] = EligibilitySnapshot(
+            eligibility=live, checked_at=ctx.clock()
         )
-    if amount > live.max_refundable:
-        return ToolResult(
-            status=ToolStatus.DENIED,
-            message=f"The maximum refundable amount for {number} is {live.max_refundable} USD; "
-            f"{amount} USD is too much.",
-            guardrail="P-REFUND-AMOUNT",
-            data={"max_refundable": str(live.max_refundable)},
-        )
+        if not live.eligible:
+            return ToolResult(
+                status=ToolStatus.DENIED,
+                message=f"{live.explanation} No refund can be issued.",
+                guardrail=_guardrail_for(live.reason.value),
+            )
+        if amount > live.max_refundable:
+            return ToolResult(
+                status=ToolStatus.DENIED,
+                message=f"The maximum refundable amount for {number} is "
+                f"{live.max_refundable} USD; {amount} USD is too much.",
+                guardrail="P-REFUND-AMOUNT",
+                data={"max_refundable": str(live.max_refundable)},
+            )
     if amount > ctx.refund_auto_approve_limit:
         return ToolResult(
             status=ToolStatus.REQUIRES_HUMAN,
@@ -380,13 +389,14 @@ async def cancel_order(args: CancelOrderInput, ctx: ToolContext) -> ToolResult:
     )
     if (replayed := await replay_executed(ctx, plan)) is not None:
         return replayed
-    check = await ctx.commerce.check_cancellation(number)
-    if not check.allowed:
-        return ToolResult(
-            status=ToolStatus.DENIED,
-            message=f"{check.reason} Nothing was changed.",
-            guardrail="P-CANCEL",
-        )
+    if confirmed_action(ctx, plan) is None:
+        check = await ctx.commerce.check_cancellation(number)
+        if not check.allowed:
+            return ToolResult(
+                status=ToolStatus.DENIED,
+                message=f"{check.reason} Nothing was changed.",
+                guardrail="P-CANCEL",
+            )
     return await advance(ctx, plan)
 
 
@@ -440,11 +450,12 @@ async def update_shipping_address(args: UpdateShippingAddressInput, ctx: ToolCon
     )
     if (replayed := await replay_executed(ctx, plan)) is not None:
         return replayed
-    check = await ctx.commerce.check_address_change(number)
-    if not check.allowed:
-        return ToolResult(
-            status=ToolStatus.DENIED,
-            message=f"{check.reason} Nothing was changed.",
-            guardrail="P-ADDRESS",
-        )
+    if confirmed_action(ctx, plan) is None:
+        check = await ctx.commerce.check_address_change(number)
+        if not check.allowed:
+            return ToolResult(
+                status=ToolStatus.DENIED,
+                message=f"{check.reason} Nothing was changed.",
+                guardrail="P-ADDRESS",
+            )
     return await advance(ctx, plan)
