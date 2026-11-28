@@ -249,4 +249,4 @@ def test_prompts_state_the_hard_rules_and_stay_clean() -> None:
     assert not any(ch.isdigit() for ch in system.replace("KB-012", ""))  # no policy numbers
     for text in vars(prompts).values():
         if isinstance(text, str):
-            assert "—" not in text
+            assert chr(0x2014) not in text
