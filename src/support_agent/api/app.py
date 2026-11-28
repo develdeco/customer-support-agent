@@ -8,7 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from support_agent.api.routes import chat
+from support_agent.api.routes import chat, help_center, inbox, review
 from support_agent.config import Settings, get_settings
 from support_agent.db.schema import init_schema
 from support_agent.wiring import Container, build_container
@@ -31,6 +31,9 @@ def create_app(container: Container | None = None, settings: Settings | None = N
     app.state.container = container
     app.state.turn_locks = {}
     app.include_router(chat.router)
+    app.include_router(help_center.router)
+    app.include_router(inbox.router)
+    app.include_router(review.router)
 
     @app.get("/api/health")
     async def health() -> dict[str, str]:

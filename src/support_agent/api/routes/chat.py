@@ -10,7 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
-from support_agent.api.auth import Principal, issue_token, optional_principal
+from support_agent.api.auth import Principal, issue_token
+from support_agent.api.deps import ContainerDep, HandoffDep, OptionalPrincipal, owned_conversation
 from support_agent.contracts.agent import TurnRequest
 from support_agent.contracts.conversations import (
     Conversation,
@@ -18,21 +19,10 @@ from support_agent.contracts.conversations import (
     Role,
     StoredMessage,
 )
-from support_agent.contracts.tools import SessionState
+from support_agent.contracts.tools import PendingActionStatus, SessionState
 from support_agent.seed.fixtures import FIXTURES
-from support_agent.wiring import Container
 
 router = APIRouter(prefix="/api")
-
-OptionalPrincipal = Annotated[Principal | None, Depends(optional_principal)]
-
-
-def container(request: Request) -> Container:
-    return request.app.state.container
-
-
-ContainerDep = Annotated[Container, Depends(container)]
-
 
 # --- demo auth -----------------------------------------------------------------
 
@@ -81,11 +71,18 @@ async def demo_login(body: DemoLogin, c: ContainerDep) -> LoginResult:
 # --- conversations ----------------------------------------------------------------
 
 
+class PendingActionView(BaseModel):
+    action_id: str
+    tool: str
+    summary: str
+
+
 class ConversationView(BaseModel):
     id: str
     status: ConversationStatus
     customer_id: int | None
     verified: bool
+    pending_actions: list[PendingActionView] = Field(default_factory=list)
 
 
 class MessagesView(BaseModel):
@@ -101,25 +98,16 @@ class PostMessage(BaseModel):
 
 def _view(conv: Conversation) -> ConversationView:
     return ConversationView(
-        id=conv.id, status=conv.status, customer_id=conv.customer_id, verified=conv.state.verified
+        id=conv.id,
+        status=conv.status,
+        customer_id=conv.customer_id,
+        verified=conv.state.verified,
+        pending_actions=[
+            PendingActionView(action_id=a.id, tool=a.tool.value, summary=a.summary)
+            for a in conv.state.pending_actions
+            if a.status is PendingActionStatus.PROPOSED
+        ],
     )
-
-
-async def _owned_conversation(
-    c: Container, conversation_id: str, principal: Principal | None
-) -> Conversation:
-    conv = await c.store.get_conversation(conversation_id)
-    if conv is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "conversation not found")
-    if principal is not None and principal.role == "agent":
-        return conv
-    # Demo-login conversations belong to that customer. Anonymous conversations (verified by
-    # email + order number, or not at all) are reachable through their unguessable id only.
-    if conv.state.verified_via == "demo_login" and (
-        principal is None or principal.customer_id != conv.customer_id
-    ):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "not your conversation")
-    return conv
 
 
 @router.post("/conversations", status_code=status.HTTP_201_CREATED)
@@ -133,6 +121,24 @@ async def create_conversation(c: ContainerDep, principal: OptionalPrincipal) -> 
     return _view(conv)
 
 
+class EndChat(BaseModel):
+    solved: bool
+
+
+@router.post("/conversations/{conversation_id}/end")
+async def end_conversation(
+    conversation_id: str,
+    body: EndChat,
+    c: ContainerDep,
+    handoff: HandoffDep,
+    principal: OptionalPrincipal,
+) -> ConversationView:
+    """The customer ends the chat and answers "Did this solve your problem?"."""
+    await owned_conversation(c, conversation_id, principal)
+    await handoff.end_chat(conversation_id, solved=body.solved)
+    return _view(await owned_conversation(c, conversation_id, principal))
+
+
 @router.get("/conversations/{conversation_id}/messages")
 async def list_messages(
     conversation_id: str,
@@ -140,9 +146,26 @@ async def list_messages(
     principal: OptionalPrincipal,
     after_id: int | None = None,
 ) -> MessagesView:
-    conv = await _owned_conversation(c, conversation_id, principal)
+    conv = await owned_conversation(c, conversation_id, principal)
     messages = await c.store.list_messages(conversation_id, after_id=after_id)
     return MessagesView(conversation=_view(conv), messages=messages)
+
+
+async def sendable_conversation(
+    conversation_id: str, request: Request, c: ContainerDep, principal: OptionalPrincipal
+) -> Conversation:
+    """Checks that must fail with a plain HTTP status run here: once an SSE stream has
+    started, an exception inside the generator can no longer change the status code."""
+    conv = await owned_conversation(c, conversation_id, principal)
+    if conv.status is ConversationStatus.CLOSED:
+        raise HTTPException(status.HTTP_409_CONFLICT, "conversation is closed")
+    lock = request.app.state.turn_locks.get(conversation_id)
+    if conv.status is ConversationStatus.ACTIVE and lock is not None and lock.locked():
+        raise HTTPException(status.HTTP_409_CONFLICT, "a reply is already in progress")
+    return conv
+
+
+SendableConversation = Annotated[Conversation, Depends(sendable_conversation)]
 
 
 @router.post("/conversations/{conversation_id}/messages", response_class=EventSourceResponse)
@@ -151,12 +174,9 @@ async def post_message(
     body: PostMessage,
     request: Request,
     c: ContainerDep,
-    principal: OptionalPrincipal,
+    conv: SendableConversation,
 ) -> AsyncIterable[ServerSentEvent]:
-    conv = await _owned_conversation(c, conversation_id, principal)
     if conv.status is not ConversationStatus.ACTIVE:
-        if conv.status is ConversationStatus.CLOSED:
-            raise HTTPException(status.HTTP_409_CONFLICT, "conversation is closed")
         stored = await c.store.add_message(conversation_id, Role.CUSTOMER, body.text)
         yield ServerSentEvent(
             event="forwarded", data={"message_id": stored.id, "status": conv.status.value}
@@ -165,8 +185,6 @@ async def post_message(
 
     locks: dict[str, asyncio.Lock] = request.app.state.turn_locks
     lock = locks.setdefault(conversation_id, asyncio.Lock())
-    if lock.locked():
-        raise HTTPException(status.HTTP_409_CONFLICT, "a reply is already in progress")
     async with lock:
         turn = TurnRequest(
             conversation_id=conversation_id,
