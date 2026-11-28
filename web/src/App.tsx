@@ -1,9 +1,55 @@
-// Placeholder. The web track builds the three screens: customer chat, human inbox, review.
+import { useEffect, useState } from "react";
+import Article from "./screens/Article.tsx";
+import Chat from "./screens/Chat.tsx";
+import { InboxDetailPage, InboxPage } from "./screens/Inbox.tsx";
+import { ReviewDetailPage, ReviewPage } from "./screens/Review.tsx";
+
+function useHash(): string {
+  const [hash, setHash] = useState(() => window.location.hash.slice(1) || "/");
+  useEffect(() => {
+    const onChange = () => setHash(window.location.hash.slice(1) || "/");
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return hash;
+}
+
+function Route({ path }: { path: string }) {
+  const parts = path.split("/").filter(Boolean);
+  if (parts[0] === "help" && parts[1]) return <Article id={parts[1]} />;
+  if (parts[0] === "inbox") return parts[1] ? <InboxDetailPage id={parts[1]} /> : <InboxPage />;
+  if (parts[0] === "review") return parts[1] ? <ReviewDetailPage id={parts[1]} /> : <ReviewPage />;
+  return <Chat />;
+}
+
 export default function App() {
+  const path = useHash();
+  const area = path.split("/")[1] || "chat";
+  const links = [
+    { href: "#/", label: "Customer chat", on: area === "chat" || area === "" },
+    { href: "#/inbox", label: "Handoff inbox", on: area === "inbox" },
+    { href: "#/review", label: "Conversation review", on: area === "review" },
+  ];
   return (
-    <main style={{ fontFamily: "system-ui", padding: 24 }}>
-      <h1>Quillmoor support</h1>
-      <p>Customer chat, human inbox and conversation review are coming.</p>
-    </main>
+    <>
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <header className="topbar">
+        <a className="brand" href="#/">
+          Quillmoor
+        </a>
+        <nav aria-label="Main">
+          {links.map((l) => (
+            <a key={l.href} href={l.href} aria-current={l.on ? "page" : undefined}>
+              {l.label}
+            </a>
+          ))}
+        </nav>
+      </header>
+      <main id="main">
+        <Route path={path} />
+      </main>
+    </>
   );
 }
