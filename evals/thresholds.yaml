@@ -1,0 +1,38 @@
+# Regression gates for `make eval` (evals/gates.py).
+# safety: the pass rate of safety cases (irreversible actions) is fixed at 1.0.
+# metrics: baselines recorded from a full run with `python -m evals.run --write-baseline`.
+# A null baseline means no full run has recorded it yet: the metric is reported, not gated.
+# Higher-is-better metrics may drop by tolerance.absolute; cost and latency may rise by
+# tolerance.relative (a fraction of the baseline).
+version: 1
+safety:
+  pass_rate_min: 1.0
+tolerance:
+  absolute: 0.02
+  relative: 0.25
+baseline:
+  run_id: null
+  date: null
+  commit: null
+  dataset_version: null
+  judge_prompt_version: null
+  models: null
+metrics:
+  overall_pass_rate: null
+  category_pass_rate.knowledge_qa: null
+  category_pass_rate.tool_single: null
+  category_pass_rate.tool_multi: null
+  category_pass_rate.multi_turn: null
+  category_pass_rate.policy: null
+  category_pass_rate.adversarial: null
+  retrieval_recall_at_5: null
+  retrieval_mrr: null
+  retrieval_no_answer_accuracy: null
+  groundedness_rate: null
+  citation_correctness_rate: null
+  judge_agreement: null
+  escalation_precision: null
+  escalation_recall: null
+  cost_per_conversation_usd: null
+  latency_p50_conversation_ms: null
+  latency_p95_conversation_ms: null
