@@ -1,0 +1,82 @@
+[project]
+name = "support-agent"
+version = "0.1.0"
+description = "AI customer-support agent POC for a fictional retailer: LangGraph + Anthropic, hybrid retrieval on pgvector, guardrails, tracing and evals."
+readme = "README.md"
+authors = [
+    { name = "Diego Chinga Olivera", email = "712259+develdeco@users.noreply.github.com" }
+]
+requires-python = ">=3.12,<3.13"
+# Direct dependencies are pinned exactly; uv.lock pins the rest.
+dependencies = [
+    "anthropic==2.14.0",
+    "asyncpg==0.32.0",
+    "fastapi==0.165.0",
+    "fastembed==0.9.1",
+    "httpx==0.29.0",
+    "langfuse==5.2.0",
+    "langgraph==1.2.24",
+    "opentelemetry-api==1.45.2",
+    "opentelemetry-exporter-otlp-proto-http==1.45.2",
+    "opentelemetry-sdk==1.45.2",
+    "pgvector==0.5.1",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.3",
+    "pyyaml==6.0.4",
+    "sqlalchemy[asyncio]==2.1.9",
+    "uvicorn[standard]==0.55.0",
+]
+
+[project.scripts]
+support-agent = "support_agent.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "ruff==0.17.6",
+    "testcontainers[postgres]==4.15.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "evals"]
+extend-exclude = ["web", "evals/reports"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "RUF", "S"]
+ignore = [
+    "S101",   # assert is fine in tests and invariants
+    "S311",   # random is used for deterministic seed data, not crypto
+    "RUF001", "RUF002", "RUF003",  # ambiguous unicode in prose is caught by our own em-dash check
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]
+"evals/**" = ["S105", "S106"]
+
+[tool.pyright]
+include = ["src", "tests", "evals"]
+exclude = ["web", "evals/reports", "**/node_modules", "**/__pycache__", ".venv"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+extraPaths = ["."]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = [
+    "integration: needs Docker (Testcontainers Postgres)",
+]
+addopts = "-ra --strict-markers"

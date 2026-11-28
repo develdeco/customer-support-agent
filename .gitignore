@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.cache/
+web/node_modules/
+web/dist/
+evals/reports/scratch/
+.claude/settings.local.json

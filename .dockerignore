@@ -1,0 +1,10 @@
+.env
+.git
+.venv
+.cache
+**/__pycache__
+.pytest_cache
+.ruff_cache
+web/node_modules
+web/dist
+evals/reports
