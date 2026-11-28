@@ -1,7 +1,8 @@
 """Tool execution: validation, guardrails, timeout + one retry with backoff, result shaping.
 
-Skeleton status: search_help_center and escalate_to_human are complete; the commerce tools
-and the irreversible-action protocol are implemented by the commerce/tools/guardrails track.
+Commerce handlers and their guardrails live in `handlers.py`; the confirmation protocol for
+irreversible tools in `actions.py`. Account tools are gated on verification here, before any
+handler runs, so a handler can never be reached by an unverified conversation.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 from support_agent.contracts.commerce import TransientCommerceError
 from support_agent.contracts.model import ToolDefinition
 from support_agent.contracts.tools import (
+    ACCOUNT_TOOLS,
     FaultMode,
     RetrievalRecord,
     ToolCallRecord,
@@ -25,6 +27,7 @@ from support_agent.contracts.tools import (
     ToolStatus,
     utcnow,
 )
+from support_agent.tools import handlers
 from support_agent.tools.definitions import (
     INPUT_MODELS,
     EscalateInput,
@@ -48,6 +51,13 @@ class DefaultToolExecutor:
         self._handlers: dict[ToolName, Handler] = {
             ToolName.SEARCH_HELP_CENTER: _search_help_center,
             ToolName.ESCALATE_TO_HUMAN: _escalate,
+            ToolName.VERIFY_CUSTOMER: handlers.verify_customer,
+            ToolName.GET_ORDER: handlers.get_order,
+            ToolName.LIST_CUSTOMER_ORDERS: handlers.list_customer_orders,
+            ToolName.CHECK_REFUND_ELIGIBILITY: handlers.check_refund_eligibility,
+            ToolName.ISSUE_REFUND: handlers.issue_refund,
+            ToolName.CANCEL_ORDER: handlers.cancel_order,
+            ToolName.UPDATE_SHIPPING_ADDRESS: handlers.update_shipping_address,
         }
 
     def definitions(self, allowed: frozenset[ToolName] | None = None) -> list[ToolDefinition]:
@@ -79,6 +89,10 @@ class DefaultToolExecutor:
         handler = self._handlers.get(tool)
         if handler is None:
             result = ToolResult(status=ToolStatus.ERROR, message=f"{name} is not available yet.")
+            return _record(tool_use_id, name, arguments, result, 0, started_at, t0)
+
+        if tool in ACCOUNT_TOOLS and not ctx.state.verified:
+            result = handlers.unverified()
             return _record(tool_use_id, name, arguments, result, 0, started_at, t0)
 
         first_retrieval = len(ctx.retrievals)
