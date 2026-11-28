@@ -70,3 +70,45 @@ class Reranker(Protocol):
 
 class Retriever(Protocol):
     async def search(self, query: str, k: int = 5) -> SearchResponse: ...
+
+
+# --- retrieval evaluation (shared by the retrieval module and evals/) --------------
+
+
+class LabeledQuery(BaseModel):
+    """One row of evals/datasets/v1/retrieval_queries.yaml."""
+
+    id: str
+    query: str
+    relevant: list[str] = Field(
+        description="Relevant article ids, best first; empty means the help center has no answer"
+    )
+    category: str | None = None
+
+
+class QueryResult(BaseModel):
+    id: str
+    query: str
+    retrieved_articles: list[str] = Field(description="Distinct article ids in rank order")
+    relevant: list[str]
+    reported_relevant: bool = Field(description="SearchResponse.relevant")
+    hit_at_k: bool | None = Field(description="None for unanswerable queries")
+    reciprocal_rank: float | None = Field(description="None for unanswerable queries")
+
+
+class RetrievalMetrics(BaseModel):
+    k: int
+    answerable: int
+    unanswerable: int
+    recall_at_k: float = Field(
+        description="Share of answerable queries with a relevant article "
+        "in the top k distinct articles"
+    )
+    mrr: float = Field(
+        description="Mean reciprocal rank of the first relevant article "
+        "(0 when absent from the top k)"
+    )
+    no_answer_accuracy: float | None = Field(
+        description="Share of unanswerable queries reported as not relevant"
+    )
+    per_query: list[QueryResult]

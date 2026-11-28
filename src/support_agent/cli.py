@@ -10,9 +10,9 @@ from support_agent.config import get_settings
 from support_agent.db.engine import make_engine
 from support_agent.db.schema import init_schema, reset_conversations
 from support_agent.retrieval.articles import load_articles
+from support_agent.retrieval.factory import build_embedder
 from support_agent.retrieval.index import index_articles
 from support_agent.seed.load import seed_commerce
-from support_agent.wiring import build_embedder
 
 log = logging.getLogger("support_agent.cli")
 
