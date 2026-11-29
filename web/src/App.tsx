@@ -22,8 +22,20 @@ function Route({ path }: { path: string }) {
   return <Chat />;
 }
 
+function useLlmMode(): string | null {
+  const [mode, setMode] = useState<string | null>(null);
+  useEffect(() => {
+    fetch("/api/health")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { llm?: string } | null) => setMode(body?.llm ?? null))
+      .catch(() => setMode(null));
+  }, []);
+  return mode;
+}
+
 export default function App() {
   const path = useHash();
+  const llm = useLlmMode();
   const area = path.split("/")[1] || "chat";
   const links = [
     { href: "#/", label: "Customer chat", on: area === "chat" || area === "" },
@@ -47,6 +59,13 @@ export default function App() {
           ))}
         </nav>
       </header>
+      {llm === "demo" && (
+        <p className="demo-banner" role="status">
+          Demo mode: replies come from a rule-based stand-in, not the AI agent. Tools, guardrails,
+          retrieval, handoff and review are the real code. Set ANTHROPIC_API_KEY and
+          LLM_PROVIDER=anthropic to run the real agent.
+        </p>
+      )}
       <main id="main">
         <Route path={path} />
       </main>

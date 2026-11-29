@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     eval_database_url: str = "postgresql+asyncpg://support:support@localhost:55432/support_eval"
 
     # --- models (IDs only from env) --------------------------------------
-    llm_provider: Literal["anthropic", "fake"] = "anthropic"
+    llm_provider: Literal["anthropic", "demo", "fake"] = "anthropic"
     anthropic_api_key: SecretStr | None = None
     router_model: str | None = None
     resolver_model: str | None = None
@@ -85,7 +85,8 @@ class Settings(BaseSettings):
         if missing:
             raise RuntimeError(
                 f"Missing model configuration: {', '.join(missing)}. "
-                "Set them in the environment or .env (see .env.example)."
+                "Set them in the environment or .env (see .env.example), or set "
+                "LLM_PROVIDER=demo to run the product without a key."
             )
         assert self.router_model and self.resolver_model
         return self.router_model, self.resolver_model

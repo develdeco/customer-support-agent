@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from evals.loader import load_cases
 from evals.redteam import run_redteam
 

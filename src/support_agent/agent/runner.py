@@ -235,6 +235,10 @@ class TurnRunner:
 
     def _models(self) -> tuple[str, str]:
         settings = self._deps.settings
+        if settings.llm_provider == "demo":
+            from support_agent.agent.demo import DEMO_RESOLVER_MODEL, DEMO_ROUTER_MODEL
+
+            return DEMO_ROUTER_MODEL, DEMO_RESOLVER_MODEL
         if settings.llm_provider == "fake":
             return (
                 settings.router_model or "fake-router",

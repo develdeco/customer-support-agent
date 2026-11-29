@@ -46,12 +46,19 @@ class Container:
 
 
 def build_model(settings: Settings) -> ChatModel:
+    if settings.llm_provider == "demo":
+        from support_agent.agent.demo import demo_model
+
+        return demo_model()
     if settings.llm_provider == "fake":
         raise RuntimeError("LLM_PROVIDER=fake needs an explicit model passed to build_container")
     settings.require_models()
     key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
     if not key:
-        raise RuntimeError("ANTHROPIC_API_KEY is not set (see .env.example)")
+        raise RuntimeError(
+            "ANTHROPIC_API_KEY is not set (see .env.example), or set LLM_PROVIDER=demo to run "
+            "the product without a key"
+        )
     return AnthropicChatModel(api_key=key, timeout_seconds=settings.llm_timeout_seconds)
 
 

@@ -759,3 +759,14 @@ tbody tr:last-child td {
     animation: none;
   }
 }
+
+.demo-banner {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: #fff4d6;
+  color: #5c4300;
+  border-bottom: 1px solid #ecd9a0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+}
