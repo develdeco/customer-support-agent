@@ -11,7 +11,7 @@ function inline(text: string): ReactNode[] {
   );
 }
 
-function renderMarkdown(body: string): ReactNode[] {
+function renderMarkdown(body: string, title: string): ReactNode[] {
   const out: ReactNode[] = [];
   let list: string[] = [];
   let paragraph: string[] = [];
@@ -33,13 +33,22 @@ function renderMarkdown(body: string): ReactNode[] {
       paragraph = [];
     }
   };
-  for (const line of body.split("\n")) {
+  // The page already shows the title as its h1, so drop a leading "# Title" from the body.
+  const lines = body.split("\n");
+  const first = lines.findIndex((l) => l.trim() !== "");
+  if (first !== -1) {
+    const lead = /^#\s+(.*?)\s*$/.exec(lines[first]);
+    if (lead && lead[1].trim().toLowerCase() === title.trim().toLowerCase()) lines.splice(first, 1);
+  }
+  for (const line of lines) {
     const heading = /^(#{1,4})\s+(.*)$/.exec(line);
     const bullet = /^\s*[-*]\s+(.*)$/.exec(line);
     if (heading) {
       flushList();
       flushParagraph();
-      out.push(<h3 key={out.length}>{heading[2]}</h3>);
+      // "##" is a section (h2), "###" and deeper are subsections (h3); the h1 is the title.
+      const Tag = heading[1].length <= 2 ? "h2" : "h3";
+      out.push(<Tag key={out.length}>{heading[2]}</Tag>);
     } else if (bullet) {
       flushParagraph();
       list.push(bullet[1]);
@@ -56,7 +65,7 @@ function renderMarkdown(body: string): ReactNode[] {
   return out;
 }
 
-export default function Article({ id }: { id: string }) {
+export default function Article({ id, back = "/" }: { id: string; back?: string }) {
   const [article, setArticle] = useState<ArticleView | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -86,13 +95,16 @@ export default function Article({ id }: { id: string }) {
   }
   return (
     <article className="page narrow article">
+      <p className="back">
+        <a href={`#${back}`}>Back</a>
+      </p>
       <p className="meta">
         <span className="tag">{article.category}</span>
         <span>{article.id}</span>
         <span>Updated {article.updated_at}</span>
       </p>
       <h1>{article.title}</h1>
-      {renderMarkdown(article.body)}
+      {renderMarkdown(article.body, article.title)}
     </article>
   );
 }

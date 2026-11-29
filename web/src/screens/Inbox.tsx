@@ -68,7 +68,11 @@ function InboxList({ session, signOut }: { session: Session; signOut: () => void
               <div className="card-top">
                 <strong>{item.customer_name ?? "Guest customer"}</strong>
                 <span className={`pill status-${item.status}`}>
-                  {item.status === "human_active" ? `Claimed by ${item.claimed_by}` : "Unclaimed"}
+                  {item.status === "human_active"
+                    ? item.claimed_by_me
+                      ? "Claimed by you"
+                      : `Claimed by ${item.claimed_by}`
+                    : "Unclaimed"}
                 </span>
               </div>
               <p className="card-summary">{item.summary}</p>
@@ -135,7 +139,7 @@ function Thread(props: { id: string; session: Session; signOut: () => void }) {
 
   async function reply(e: { preventDefault: () => void }) {
     e.preventDefault();
-    if (!text.trim()) return;
+    if (!text.trim() || !canReply) return;
     const message = text;
     setText("");
     await act("reply", { text: message });
@@ -157,8 +161,15 @@ function Thread(props: { id: string; session: Session; signOut: () => void }) {
     );
   }
   const { item } = detail;
-  const mine = item.claimed_by === props.session.name;
+  const closed =
+    item.status === "closed" ||
+    detail.status === "closed" ||
+    item.escalation_status === "resolved" ||
+    detail.escalation_status === "resolved";
+  // Authorized by agent id on the backend; fall back to the name for older backends.
+  const mine = item.claimed_by_me ?? item.claimed_by === props.session.name;
   const claimedByOther = item.status === "human_active" && !mine;
+  const canReply = !closed && item.status === "human_active" && mine;
 
   return (
     <section className="page thread-page">
@@ -178,13 +189,22 @@ function Thread(props: { id: string; session: Session; signOut: () => void }) {
         </p>
         <p>{item.summary}</p>
         <div className="row">
-          {item.status === "awaiting_human" && (
+          {closed && (
+            <span className="pill status-closed" role="status">
+              Resolved and closed
+            </span>
+          )}
+          {!closed && item.status === "awaiting_human" && (
             <button className="btn primary" onClick={() => void act("claim")}>
               Claim conversation
             </button>
           )}
-          {item.status === "human_active" && <span className="pill status-human_active">Claimed by {item.claimed_by}</span>}
-          {!claimedByOther && (
+          {!closed && item.status === "human_active" && (
+            <span className="pill status-human_active">
+              Claimed by {mine ? "you" : item.claimed_by}
+            </span>
+          )}
+          {!closed && !claimedByOther && (
             <button className="btn" onClick={() => void act("resolve")}>
               Resolve and close
             </button>
@@ -194,7 +214,11 @@ function Thread(props: { id: string; session: Session; signOut: () => void }) {
 
       <div className="log" ref={log} role="log" aria-label="Conversation thread">
         {detail.messages.map((m) => (
-          <MessageBubble key={m.id} bubble={fromStored(m)} />
+          <MessageBubble
+            key={m.id}
+            bubble={fromStored(m)}
+            viewer={{ kind: "agent", name: session.name }}
+          />
         ))}
       </div>
       {error && (
@@ -202,32 +226,41 @@ function Thread(props: { id: string; session: Session; signOut: () => void }) {
           {error}
         </p>
       )}
-      <form className="composer" onSubmit={(e) => void reply(e)}>
-        <label className="sr-only" htmlFor="reply">
-          Reply to the customer
-        </label>
-        <textarea
-          id="reply"
-          rows={2}
-          value={text}
-          disabled={item.status !== "human_active" || !mine}
-          placeholder={
-            item.status === "human_active" && mine
-              ? "Write a reply to the customer"
-              : "Claim the conversation to reply"
-          }
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void reply(e);
+      {closed ? (
+        <p className="closed-notice" role="status">
+          Resolved and closed. This conversation is read-only.{" "}
+          <a href="#/inbox">Back to the inbox</a>
+        </p>
+      ) : (
+        <form className="composer" onSubmit={(e) => void reply(e)}>
+          <label className="sr-only" htmlFor="reply">
+            Reply to the customer
+          </label>
+          <textarea
+            id="reply"
+            rows={2}
+            value={text}
+            disabled={!canReply}
+            placeholder={
+              canReply
+                ? "Write a reply to the customer"
+                : claimedByOther
+                  ? `Claimed by ${item.claimed_by}`
+                  : "Claim the conversation to reply"
             }
-          }}
-        />
-        <button className="btn primary" type="submit" disabled={!text.trim() || !mine}>
-          Send reply
-        </button>
-      </form>
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void reply(e);
+              }
+            }}
+          />
+          <button className="btn primary" type="submit" disabled={!text.trim() || !canReply}>
+            Send reply
+          </button>
+        </form>
+      )}
     </section>
   );
 }

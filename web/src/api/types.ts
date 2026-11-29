@@ -23,6 +23,8 @@ export interface Principal {
   role: "customer" | "agent";
   customer_id: number | null;
   name: string;
+  /** Random id issued at agent demo login; absent for customers and older backends. */
+  agent_id?: string | null;
 }
 
 export interface LoginResult {
@@ -35,6 +37,8 @@ export interface DemoCustomer {
   name: string;
   email: string;
   scenario: string;
+  /** Plain-language scenario; older backends only send the scenario key. */
+  description?: string;
 }
 
 export interface PendingActionView {
@@ -115,6 +119,10 @@ export interface InboxItem {
   priority: string;
   summary: string;
   claimed_by: string | null;
+  /** Computed by the backend from the caller agent id; absent on older backends. */
+  claimed_by_me?: boolean;
+  /** Escalation status (resolved once closed); absent on older backends. */
+  escalation_status?: string;
   escalated_at: string;
   waiting_seconds: number;
   customer_name: string | null;
@@ -125,6 +133,10 @@ export interface InboxItem {
 
 export interface InboxDetail {
   item: InboxItem;
+  /** Conversation status (closed after resolve or end-chat). */
+  status?: ConversationStatus;
+  /** Escalation status (resolved once closed). */
+  escalation_status?: string;
   messages: StoredMessage[];
 }
 
@@ -209,4 +221,10 @@ export interface ReviewDetail {
   turns: TurnView[];
   escalations: EscalationView[];
   messages: StoredMessage[];
+}
+
+export interface Health {
+  status: string;
+  llm?: string;
+  tracing?: boolean;
 }

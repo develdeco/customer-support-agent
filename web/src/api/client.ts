@@ -4,6 +4,7 @@ export interface Session {
   token: string;
   name: string;
   customerId: number | null;
+  agentId?: string | null;
 }
 
 const KEYS = { customer: "quillmoor.customer", agent: "quillmoor.agent" } as const;
@@ -77,6 +78,7 @@ export async function demoLogin(body: {
     token: result.token,
     name: result.principal.name,
     customerId: result.principal.customer_id,
+    agentId: result.principal.agent_id ?? null,
   };
 }
 

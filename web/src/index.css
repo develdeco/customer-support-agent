@@ -326,8 +326,8 @@ label {
 .picker-item {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 8px;
+  grid-template-columns: 1fr;
+  gap: 0;
   text-align: left;
   font: inherit;
   padding: 10px 12px;
@@ -349,17 +349,17 @@ label {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.picker-item .tag {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: center;
+.picker-desc {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  line-height: 1.35;
 }
 
 /* --- chat --- */
 .chat {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 58px);
   padding-bottom: 16px;
 }
 .chat-head {
@@ -373,8 +373,8 @@ label {
   margin-bottom: 0;
 }
 .log {
-  flex: 1;
-  min-height: 200px;
+  flex: 1 1 0;
+  min-height: 120px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -389,9 +389,18 @@ label {
   flex: none;
   overflow: visible;
 }
+.thread-page {
+  display: flex;
+  flex-direction: column;
+}
 .thread-page .log {
-  max-height: 55vh;
-  flex: none;
+  min-height: 160px;
+}
+.thread-page > * {
+  flex-shrink: 0;
+}
+.thread-page > .log {
+  flex-shrink: 1;
 }
 .bubble {
   max-width: min(78%, 62ch);
@@ -412,15 +421,15 @@ label {
   font-weight: 600;
   color: var(--muted);
 }
-.bubble.customer {
+.bubble.mine {
   align-self: flex-end;
   background: var(--moss);
   color: #fff;
 }
-.bubble.customer .who {
+.bubble.mine .who {
   color: #cfe5dc;
 }
-.bubble.human_agent {
+.bubble.human_agent:not(.mine) {
   background: var(--blue-wash);
   border: 1px solid #c3d3ea;
 }
@@ -735,6 +744,7 @@ tbody tr:last-child td {
 }
 
 /* --- article --- */
+.article h2,
 .article h3 {
   margin-top: 1.25rem;
 }
@@ -769,4 +779,66 @@ tbody tr:last-child td {
   font-size: 0.875rem;
   line-height: 1.4;
   text-align: center;
+}
+
+/* --- app shell: header, optional banner, then main fills the rest of the viewport --- */
+html,
+body,
+#root {
+  height: 100%;
+}
+.shell {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.shell > .topbar,
+.shell > .demo-banner {
+  flex: none;
+}
+.shell > main {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.shell > main:focus {
+  outline: none;
+}
+.shell > main > .page {
+  flex: none;
+  width: 100%;
+}
+.shell > main > .page.chat,
+.shell > main > .page.thread-page {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.closed-notice {
+  margin: 0;
+  padding: 10px 14px;
+  text-align: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+.usage-wrap {
+  margin-top: 6px;
+}
+.usage-wrap .usage {
+  margin-top: 0;
+}
+.back {
+  font-size: 0.9rem;
+}
+.summary-box,
+.card-summary,
+.meta,
+.turn-head,
+.retrieval,
+.tool summary {
+  overflow-wrap: anywhere;
 }

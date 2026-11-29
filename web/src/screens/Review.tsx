@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.ts";
 import type { Session } from "../api/client.ts";
-import type { Outcome, ReviewDetail, ReviewRow, TurnView } from "../api/types.ts";
+import type { Health, Outcome, ReviewDetail, ReviewRow, TurnView } from "../api/types.ts";
 import { money, ms, when, words } from "../format.ts";
 import AgentGate from "./AgentGate.tsx";
 import { fromStored } from "../bubble.ts";
@@ -29,6 +29,13 @@ function ReviewList({ session, signOut }: { session: Session; signOut: () => voi
   const [filter, setFilter] = useState<Outcome | "all">("all");
   const [rows, setRows] = useState<ReviewRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tracing, setTracing] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api<Health>("/health")
+      .then((h) => setTracing(h.tracing ?? null))
+      .catch(() => setTracing(null));
+  }, []);
 
   useEffect(() => {
     const query = filter === "all" ? "" : `?outcome=${filter}`;
@@ -110,6 +117,8 @@ function ReviewList({ session, signOut }: { session: Session; signOut: () => voi
                       <a href={r.trace_url} target="_blank" rel="noreferrer">
                         Open trace
                       </a>
+                    ) : tracing === false ? (
+                      <span className="muted">tracing off</span>
                     ) : null}
                   </td>
                 </tr>
@@ -224,7 +233,7 @@ function ReviewDetailView({ id, session }: { id: string; session: Session }) {
       <h2 className="section-title">Full thread</h2>
       <div className="log static">
         {detail.messages.map((m) => (
-          <MessageBubble key={m.id} bubble={fromStored(m)} />
+          <MessageBubble key={m.id} bubble={fromStored(m)} viewer={{ kind: "agent" }} />
         ))}
       </div>
     </section>
@@ -299,7 +308,8 @@ function TurnCard({ turn: t }: { turn: TurnView }) {
         <p className="muted small">Citations: {t.citations.map((c) => c.article_id).join(", ")}</p>
       )}
       {Object.keys(t.usage_by_model).length > 0 && (
-        <table className="usage">
+        <div className="table-wrap usage-wrap">
+          <table className="usage">
           <thead>
             <tr>
               <th>Model</th>
@@ -320,7 +330,8 @@ function TurnCard({ turn: t }: { turn: TurnView }) {
               </tr>
             ))}
           </tbody>
-        </table>
+          </table>
+        </div>
       )}
     </li>
   );
