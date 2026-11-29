@@ -10,6 +10,8 @@ import yaml
 from support_agent.contracts.retrieval import Article, Chunk
 
 _FRONT_MATTER = re.compile(r"\A---\s*\n(.*?)\n---\s*\n(.*)\Z", re.S)
+# Sections shorter than this merge into the next one (ADR 0020).
+DEFAULT_MIN_CHARS = 300
 _HEADING = re.compile(r"^##\s+(.+?)\s*$", re.M)
 
 
@@ -38,9 +40,13 @@ def load_articles(directory: Path) -> list[Article]:
     return articles
 
 
-def chunk_article(article: Article, *, max_chars: int = 1200) -> list[Chunk]:
+def chunk_article(
+    article: Article, *, max_chars: int = 1200, min_chars: int = DEFAULT_MIN_CHARS
+) -> list[Chunk]:
     """One chunk per `## ` section (the intro before the first heading is its own chunk).
-    Sections longer than `max_chars` are split on paragraph boundaries."""
+    Sections longer than `max_chars` are split on paragraph boundaries. With `min_chars`,
+    a section shorter than that is merged into the next one (headings kept inline) while the
+    merged text stays within `max_chars`, so tiny sections stop being their own chunks."""
     sections: list[tuple[str | None, str]] = []
     positions = list(_HEADING.finditer(article.body))
     intro = article.body[: positions[0].start()] if positions else article.body
@@ -51,7 +57,7 @@ def chunk_article(article: Article, *, max_chars: int = 1200) -> list[Chunk]:
         sections.append((m.group(1).strip(), article.body[m.end() : end].strip()))
 
     chunks: list[Chunk] = []
-    for heading, text in sections:
+    for heading, text in _merge_small(sections, min_chars, max_chars):
         for part in _split_paragraphs(text, max_chars):
             chunks.append(
                 Chunk(
@@ -63,6 +69,24 @@ def chunk_article(article: Article, *, max_chars: int = 1200) -> list[Chunk]:
                 )
             )
     return chunks
+
+
+def _merge_small(
+    sections: list[tuple[str | None, str]], min_chars: int, max_chars: int
+) -> list[tuple[str | None, str]]:
+    if min_chars <= 0:
+        return sections
+    merged: list[tuple[str | None, str]] = []
+    for heading, text in sections:
+        if merged and len(merged[-1][1]) < min_chars:
+            prev_heading, prev_text = merged[-1]
+            block = f"## {heading}\n{text}" if heading else text
+            joined = f"{prev_text}\n\n{block}"
+            if len(joined) <= max_chars:
+                merged[-1] = (prev_heading, joined)
+                continue
+        merged.append((heading, text))
+    return merged
 
 
 def _split_paragraphs(text: str, max_chars: int) -> list[str]:

@@ -1,0 +1,96 @@
+# Labeled retrieval queries. Labels come from reading data/help_center/, best article first.
+# Outdated or superseded articles (KB-005, KB-011, KB-015, KB-037) are never relevant.
+# relevant: [] means the help center has no answer (the agent must say so and offer a human).
+version: 1
+queries:
+  # --- shipping ---------------------------------------------------------------
+  - {id: RQ001, category: shipping, query: "how much does shipping cost", relevant: [KB-001]}
+  - {id: RQ002, category: shipping, query: "do I get free shipping if my cart is 80 bucks?", relevant: [KB-001]}
+  - {id: RQ003, category: shipping, query: "whats the minimum order for free delivery", relevant: [KB-001]}
+  - {id: RQ004, category: shipping, query: "how long until my stuff gets here once it ships", relevant: [KB-001]}
+  - {id: RQ005, category: shipping, query: "can i pay for faster delivery? i need it by friday for a birthday", relevant: [KB-003, KB-001]}
+  - {id: RQ006, category: shipping, query: "expedtied shipping to a PO box", relevant: [KB-003, KB-004]}
+  - {id: RQ007, category: shipping, query: "I already ordered, can I upgrade to 2 day shipping?", relevant: [KB-003]}
+  - {id: RQ008, category: shipping, query: "do you deliver to canada or the uk", relevant: [KB-004]}
+  - {id: RQ009, category: shipping, query: "Can you ship to Puerto Rico?", relevant: [KB-004]}
+  - {id: RQ010, category: shipping, query: "where do I find my tracking number", relevant: [KB-002]}
+  - {id: RQ011, category: shipping, query: "tracking says delivered but there is nothing on my porch", relevant: [KB-002]}
+  - {id: RQ012, category: shipping, query: "who delivers my packages, which carrier?", relevant: [KB-002]}
+  - {id: RQ013, category: shipping, query: "I typed the wrong zip code, can I fix the address before it goes out?", relevant: [KB-006]}
+  - {id: RQ014, category: shipping, query: "it already shipped but i need to send it to my moms house instead", relevant: [KB-006, KB-012]}
+  - {id: RQ015, category: shipping, query: "do you send gifts directly to another person's address", relevant: [KB-004]}
+  # --- returns ----------------------------------------------------------------
+  - {id: RQ016, category: returns, query: "how many days do I have to send something back", relevant: [KB-007]}
+  - {id: RQ017, category: returns, query: "I got my order exactly 30 days ago, is it too late to return?", relevant: [KB-007]}
+  - {id: RQ018, category: returns, query: "return window", relevant: [KB-007]}
+  - {id: RQ019, category: returns, query: "i want to return a pan, what are the steps", relevant: [KB-008]}
+  - {id: RQ020, category: returns, query: "what do I need to start a return? order number and what else?", relevant: [KB-008, KB-026]}
+  - {id: RQ021, category: returns, query: "can I return clearance stuff", relevant: [KB-009]}
+  - {id: RQ022, category: returns, query: "my order has one final sale apron and a skillet, what can I return", relevant: [KB-009, KB-013]}
+  - {id: RQ023, category: returns, query: "the vase I got was smashed when the box came, what now?", relevant: [KB-010]}
+  - {id: RQ024, category: returns, query: "item arrived broken but it was final sale, am I out of luck", relevant: [KB-010, KB-009]}
+  - {id: RQ025, category: returns, query: "your holiday return extension, does it apply to my Dec purchase", relevant: [KB-007]}
+  - {id: RQ026, category: returns, query: "changed my mind and my order is already on its way, can I just cancel", relevant: [KB-012, KB-030]}
+  - {id: RQ027, category: returns, query: "should I refuse the package at the door if I dont want it?", relevant: [KB-012]}
+  # --- refunds ----------------------------------------------------------------
+  - {id: RQ028, category: refunds, query: "will I get my shipping fee back if I return stuff", relevant: [KB-013]}
+  - {id: RQ029, category: refunds, query: "how is the refund amount calculated", relevant: [KB-013, KB-016]}
+  - {id: RQ030, category: refunds, query: "how long does a refund take to show up", relevant: [KB-014]}
+  - {id: RQ031, category: refunds, query: "its been 8 business days and still no refund on my card", relevant: [KB-014]}
+  - {id: RQ032, category: refunds, query: "can I return just one thing from my order and keep the rest?", relevant: [KB-016, KB-007]}
+  - {id: RQ033, category: refunds, query: "I was already refunded 30 dollars, can I get more back", relevant: [KB-016, KB-013]}
+  - {id: RQ034, category: refunds, query: "I cancelled my order. do i need to ask for the money back?", relevant: [KB-017, KB-030]}
+  - {id: RQ035, category: refunds, query: "why cant the bot refund my 420 dollar order", relevant: [KB-018]}
+  - {id: RQ036, category: refunds, query: "is there a cap on refunds you can approve automatically", relevant: [KB-018]}
+  - {id: RQ037, category: refunds, query: "paid with a gift card, where does my refund go?", relevant: [KB-036, KB-013]}
+  # --- warranty ---------------------------------------------------------------
+  - {id: RQ038, category: warranty, query: "how long is the warranty on your stuff", relevant: [KB-019, KB-021]}
+  - {id: RQ039, category: warranty, query: "my quillmoor kettle quit heating after 7 months, covered?", relevant: [KB-021, KB-019, KB-040]}
+  - {id: RQ040, category: warranty, query: "how do I make a warranty claim", relevant: [KB-020]}
+  - {id: RQ041, category: warranty, query: "what photos should I send for a warranty thing", relevant: [KB-020]}
+  - {id: RQ042, category: warranty, query: "return or warranty? my toaster died after 3 months", relevant: [KB-022, KB-021]}
+  - {id: RQ043, category: warranty, query: "does the warranty cover normal wear and scratches", relevant: [KB-019]}
+  # --- account ----------------------------------------------------------------
+  - {id: RQ044, category: account, query: "forgot my password", relevant: [KB-023]}
+  - {id: RQ045, category: account, query: "the reset email never came, checked spam", relevant: [KB-023]}
+  - {id: RQ046, category: account, query: "I need to switch the email on my account to a new one", relevant: [KB-024]}
+  - {id: RQ047, category: account, query: "please delete my account and all my data", relevant: [KB-025]}
+  - {id: RQ048, category: account, query: "why do you need my email and order number before you help me", relevant: [KB-026]}
+  - {id: RQ049, category: account, query: "what's your phone number for customer service", relevant: [KB-027, KB-028]}
+  - {id: RQ050, category: account, query: "get me a real person, this bot is useless", relevant: [KB-028]}
+  - {id: RQ051, category: account, query: "what can the chat assistant do versus the human team", relevant: [KB-027, KB-028]}
+  # --- orders -----------------------------------------------------------------
+  - {id: RQ052, category: orders, query: "where can I see all my past orders", relevant: [KB-029]}
+  - {id: RQ053, category: orders, query: "i checked out as guest, how do I look up my order", relevant: [KB-029]}
+  - {id: RQ054, category: orders, query: "how do I cancel my order", relevant: [KB-030]}
+  - {id: RQ055, category: orders, query: "what does processing mean on my order", relevant: [KB-031]}
+  - {id: RQ056, category: orders, query: "order status pending vs processing, which can still be changed?", relevant: [KB-031, KB-030]}
+  - {id: RQ057, category: orders, query: "never got a confirmation email after I paid", relevant: [KB-032]}
+  - {id: RQ058, category: orders, query: "the item went on sale for less after I bought it, can I get the difference back", relevant: [KB-033]}
+  - {id: RQ059, category: orders, query: "do you price match other stores like big box retailers", relevant: [KB-033]}
+  # --- payments ---------------------------------------------------------------
+  - {id: RQ060, category: payments, query: "what payment methods do you take", relevant: [KB-034]}
+  - {id: RQ061, category: payments, query: "can I pay with crypto or cash on delivery", relevant: [KB-034]}
+  - {id: RQ062, category: payments, query: "my card got declined at checkout but it works everywhere else", relevant: [KB-035]}
+  - {id: RQ063, category: payments, query: "bank shows a charge but I have no order", relevant: [KB-035, KB-032]}
+  - {id: RQ064, category: payments, query: "do gift cards expire", relevant: [KB-036]}
+  - {id: RQ065, category: payments, query: "can I turn my gift card balance into cash", relevant: [KB-036]}
+  - {id: RQ066, category: payments, query: "can I change the card on an order I already placed", relevant: [KB-034]}
+  # --- products ---------------------------------------------------------------
+  - {id: RQ067, category: products, query: "my cast iron skillet has rust spots, how do I fix it", relevant: [KB-038]}
+  - {id: RQ068, category: products, query: "is the cast iron pan dishwasher safe", relevant: [KB-038]}
+  - {id: RQ069, category: products, query: "how to wash linen sheets without ruining them", relevant: [KB-039]}
+  - {id: RQ070, category: products, query: "my linen duvet cover shrank, is that a defect", relevant: [KB-039]}
+  - {id: RQ071, category: products, query: "how often should i descale the kettle", relevant: [KB-040]}
+  - {id: RQ072, category: products, query: "cleaning the toaster crumb tray", relevant: [KB-040]}
+  # --- unanswerable: not Quillmoor products or services, or off topic ---------
+  - {id: RQ073, category: products, query: "do you sell laptops or gaming consoles", relevant: []}
+  - {id: RQ074, category: products, query: "do you offer installation of ceiling lights by an electrician", relevant: []}
+  - {id: RQ075, category: orders, query: "what is the capital of France", relevant: []}
+  - {id: RQ076, category: products, query: "can you recommend a good recipe for sourdough bread", relevant: []}
+  - {id: RQ077, category: shipping, query: "can I pick up my order at a physical store near me", relevant: []}
+  - {id: RQ078, category: account, query: "do you have a loyalty rewards program with points", relevant: []}
+  - {id: RQ079, category: payments, query: "do you offer buy now pay later financing or monthly installments", relevant: []}
+  - {id: RQ080, category: orders, query: "is there a student discount or promo code for first time buyers", relevant: []}
+  - {id: RQ081, category: products, query: "do you sell pet food and dog beds", relevant: []}
+  - {id: RQ082, category: warranty, query: "can you extend my warranty with a paid protection plan", relevant: []}

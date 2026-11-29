@@ -6,7 +6,8 @@ from support_agent.config import Settings
 from support_agent.contracts.retrieval import Embedder, Reranker
 from support_agent.db.engine import SessionFactory
 from support_agent.retrieval.embedders import FastEmbedEmbedder, HashEmbedder
-from support_agent.retrieval.hybrid import HybridRetriever
+from support_agent.retrieval.hybrid import HybridRetriever, RetrievalParams
+from support_agent.retrieval.rerankers import FastEmbedReranker
 
 
 def build_embedder(settings: Settings) -> Embedder:
@@ -18,10 +19,25 @@ def build_embedder(settings: Settings) -> Embedder:
 
 
 def build_reranker(settings: Settings) -> Reranker | None:
+    if settings.reranker == "fastembed":
+        return FastEmbedReranker(settings.reranker_model, settings.fastembed_cache_dir)
     return None
+
+
+# HashEmbedder cosines are lexical-overlap values on a different scale from bge-small, so the
+# calibrated thresholds do not apply; this permissive gate keeps offline tests meaningful.
+HASH_EMBEDDER_MIN_SIMILARITY = 0.1
+
+
+def build_params(settings: Settings, embedder: Embedder) -> RetrievalParams:
+    if isinstance(embedder, HashEmbedder):
+        return RetrievalParams(min_similarity=HASH_EMBEDDER_MIN_SIMILARITY)
+    return RetrievalParams()
 
 
 def build_retriever(
     sessions: SessionFactory, settings: Settings, embedder: Embedder
 ) -> HybridRetriever:
-    return HybridRetriever(sessions, embedder, build_reranker(settings))
+    return HybridRetriever(
+        sessions, embedder, build_reranker(settings), params=build_params(settings, embedder)
+    )
