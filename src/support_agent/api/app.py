@@ -11,11 +11,13 @@ from fastapi.staticfiles import StaticFiles
 from support_agent.api.routes import chat, help_center, inbox, review
 from support_agent.config import Settings, get_settings
 from support_agent.db.schema import init_schema
+from support_agent.observability.logging import configure_logging
 from support_agent.wiring import Container, build_container
 
 
 def create_app(container: Container | None = None, settings: Settings | None = None) -> FastAPI:
     settings = settings or (container.settings if container else get_settings())
+    configure_logging("INFO")
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:

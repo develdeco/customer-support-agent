@@ -28,7 +28,8 @@ class Settings(BaseSettings):
     )
 
     # --- infrastructure -------------------------------------------------
-    database_url: str = "postgresql+asyncpg://support:support@localhost:5432/support"
+    database_url: str = "postgresql+asyncpg://support:support@localhost:55432/support"
+    eval_database_url: str = "postgresql+asyncpg://support:support@localhost:55432/support_eval"
 
     # --- models (IDs only from env) --------------------------------------
     llm_provider: Literal["anthropic", "fake"] = "anthropic"

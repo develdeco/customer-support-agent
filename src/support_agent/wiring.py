@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -37,6 +38,9 @@ class Container:
 
     async def aclose(self) -> None:
         self.tracer.flush()
+        shutdown = getattr(self.tracer, "shutdown", None)
+        if shutdown is not None:
+            await asyncio.to_thread(shutdown)
         await self.engine.dispose()
 
 

@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import os
-import re
 import subprocess
 import sys
 import time
@@ -50,19 +48,6 @@ from support_agent.config import REPO_ROOT, Settings
 from support_agent.retrieval.evaluate import evaluate_retrieval, load_queries
 
 REPORTS_DIR = REPO_ROOT / "evals" / "reports"
-DEFAULT_EVAL_DATABASE_URL = "postgresql+asyncpg://support:support@localhost:55432/support_eval"
-
-
-def eval_database_url(env_file: Path = REPO_ROOT / ".env") -> str:
-    """EVAL_DATABASE_URL from the environment, then .env, then the compose default."""
-    if value := os.environ.get("EVAL_DATABASE_URL"):
-        return value
-    if env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            match = re.match(r"\s*EVAL_DATABASE_URL\s*=\s*(\S+)", line)
-            if match:
-                return match.group(1).strip("'\"")
-    return DEFAULT_EVAL_DATABASE_URL
 
 
 def git_state() -> tuple[str, bool]:
@@ -378,7 +363,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         run_eval(
             env,
             cases,
-            database_url=eval_database_url(),
+            database_url=settings.eval_database_url,
             workers=args.workers,
             run_id=args.run_id,
             reports_dir=args.reports_dir,

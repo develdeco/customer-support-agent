@@ -35,6 +35,8 @@ def script(call: ModelCall) -> list[ContentBlock]:
         wants = "human" in text
         intent = "human_handoff" if wants else "policy_question"
         return [text_block(json.dumps({"intent": intent, "wants_human": wants}))]
+    if call.purpose == "summarize":  # the router's handoff path writes the summary
+        return [text_block("Customer asked for a human agent.")]
     last = call.messages[-1]
     if last["role"] == "user" and isinstance(last["content"], list):
         block = last["content"][0]

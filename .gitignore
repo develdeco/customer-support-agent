@@ -9,3 +9,4 @@ web/node_modules/
 web/dist/
 evals/reports/scratch/
 .claude/settings.local.json
+.claude/worktrees/

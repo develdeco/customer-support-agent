@@ -9,6 +9,7 @@ import logging
 from support_agent.config import get_settings
 from support_agent.db.engine import make_engine
 from support_agent.db.schema import init_schema, reset_conversations
+from support_agent.observability.logging import configure_logging
 from support_agent.retrieval.articles import load_articles
 from support_agent.retrieval.factory import build_embedder
 from support_agent.retrieval.index import index_articles
@@ -55,7 +56,7 @@ def main(argv: list[str] | None = None) -> None:
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--reload", action="store_true")
     args = parser.parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    configure_logging("INFO")
 
     if args.command == "seed":
         asyncio.run(seed())

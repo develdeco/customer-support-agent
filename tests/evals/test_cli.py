@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from evals.estimate import estimate
 from evals.loader import load_cases
-from evals.run import DEFAULT_EVAL_DATABASE_URL, eval_database_url, main
+from evals.run import main
 
 from support_agent.config import REPO_ROOT, Settings
 from support_agent.pricing import load_pricing
@@ -28,15 +28,11 @@ def test_missing_api_key_is_a_clear_configuration_error(
     assert "cannot run the eval suite" in err and "--validate-only" in err
 
 
-def test_eval_database_url_precedence(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    env_file = tmp_path / ".env"
-    env_file.write_text("OTHER=1\nEVAL_DATABASE_URL='postgresql+asyncpg://u:p@h:1/from_file'\n")
-    monkeypatch.delenv("EVAL_DATABASE_URL", raising=False)
-    assert eval_database_url(env_file) == "postgresql+asyncpg://u:p@h:1/from_file"
+def test_eval_database_url_comes_from_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("EVAL_DATABASE_URL", "postgresql+asyncpg://u:p@h:1/from_env")
-    assert eval_database_url(env_file) == "postgresql+asyncpg://u:p@h:1/from_env"
+    assert Settings(_env_file=None).eval_database_url.endswith("/from_env")  # type: ignore[call-arg]
     monkeypatch.delenv("EVAL_DATABASE_URL")
-    assert eval_database_url(tmp_path / "missing.env") == DEFAULT_EVAL_DATABASE_URL
+    assert Settings(_env_file=None).eval_database_url.endswith("/support_eval")  # type: ignore[call-arg]
 
 
 def test_unknown_selection_is_an_error(

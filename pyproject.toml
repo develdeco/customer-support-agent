@@ -62,7 +62,7 @@ ignore = [
 "evals/**" = ["S105", "S106"]
 
 [tool.pyright]
-include = ["src", "tests", "evals"]
+include = ["src", "tests", "evals", "scripts"]
 exclude = ["web", "evals/reports", "**/node_modules", "**/__pycache__", ".venv"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
