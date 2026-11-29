@@ -3,7 +3,15 @@ import type { FormEvent } from "react";
 import { fromStored } from "../bubble.ts";
 import { MessageBubble } from "../components/MessageBubble.tsx";
 import type { Bubble } from "../bubble.ts";
-import { api, ApiError, demoLogin, loadSession, saveSession, streamMessage } from "../api/client.ts";
+import {
+  api,
+  ApiError,
+  demoLogin,
+  loadSession,
+  onUnauthorized,
+  saveSession,
+  streamMessage,
+} from "../api/client.ts";
 import type { Session } from "../api/client.ts";
 import type {
   AgentEvent,
@@ -50,6 +58,18 @@ export default function Chat() {
   const [guest, setGuest] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(storedConversation);
   const [instance, setInstance] = useState(0);
+
+  // A rejected token (for example after the demo secret changed) signs the customer out.
+  useEffect(() => {
+    if (!session) return;
+    return onUnauthorized(session.token, () => {
+      rememberConversation(null);
+      setConversationId(null);
+      setInstance((n) => n + 1);
+      saveSession("customer", null);
+      setSession(null);
+    });
+  }, [session]);
 
   if (!session && !guest && !conversationId) {
     return (

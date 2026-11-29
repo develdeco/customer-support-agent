@@ -43,6 +43,25 @@ function headers(token?: string, json = false): HeadersInit {
   return h;
 }
 
+/** Fired when the server rejects a token (expired demo secret, reseeded database...). Screens
+ * holding that token sign out so the user is not stuck behind an "invalid token" error. */
+export const UNAUTHORIZED_EVENT = "quillmoor:unauthorized";
+
+function reportUnauthorized(res: Response, token: string | undefined): void {
+  if (res.status === 401 && token) {
+    window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: token }));
+  }
+}
+
+/** Subscribe to rejected-token events for one token; returns the unsubscribe function. */
+export function onUnauthorized(token: string, signOut: () => void): () => void {
+  const handler = (e: Event) => {
+    if ((e as CustomEvent<string>).detail === token) signOut();
+  };
+  window.addEventListener(UNAUTHORIZED_EVENT, handler);
+  return () => window.removeEventListener(UNAUTHORIZED_EVENT, handler);
+}
+
 async function failure(res: Response): Promise<ApiError> {
   let detail = res.statusText;
   try {
@@ -63,6 +82,7 @@ export async function api<T>(
     headers: headers(options.token, options.body !== undefined),
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
+  reportUnauthorized(res, options.token);
   if (!res.ok) throw await failure(res);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
@@ -96,6 +116,7 @@ export async function streamMessage(
     body: JSON.stringify(payload),
     signal,
   });
+  reportUnauthorized(res, token);
   if (!res.ok || !res.body) throw await failure(res);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";

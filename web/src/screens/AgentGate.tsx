@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { demoLogin, loadSession, saveSession } from "../api/client.ts";
+import { demoLogin, loadSession, onUnauthorized, saveSession } from "../api/client.ts";
 import type { Session } from "../api/client.ts";
 
 /** Renders its children only for a signed-in support agent (demo login). */
@@ -11,6 +11,15 @@ export default function AgentGate(props: {
   const [session, setSession] = useState<Session | null>(() => loadSession("agent"));
   const [name, setName] = useState("Alex Agent");
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    return onUnauthorized(session.token, () => {
+      saveSession("agent", null);
+      setSession(null);
+      setError("Your session expired. Please sign in again.");
+    });
+  }, [session]);
 
   async function signIn(e: FormEvent) {
     e.preventDefault();
