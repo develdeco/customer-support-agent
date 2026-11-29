@@ -49,7 +49,7 @@ def build_model(settings: Settings) -> ChatModel:
     if settings.llm_provider == "demo":
         from support_agent.agent.demo import demo_model
 
-        return demo_model()
+        return demo_model(settings.refund_auto_approve_limit)
     if settings.llm_provider == "fake":
         raise RuntimeError("LLM_PROVIDER=fake needs an explicit model passed to build_container")
     settings.require_models()
