@@ -1,7 +1,5 @@
 # docker compose up --build   -> Postgres + API/web on http://localhost:8000
 # make seed                   -> schema, commerce data, help-center index
-name: quillmoor-support
-
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -32,7 +30,8 @@ services:
       # anthropic (needs ANTHROPIC_API_KEY in .env) or demo (rule-based stand-in, no key)
       LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
     ports:
-      - "8000:8000"
+      # Loopback only: demo login is not authentication (see README, Known limitations).
+      - "127.0.0.1:8000:8000"
     volumes:
       - models:/models
     depends_on:

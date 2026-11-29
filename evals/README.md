@@ -3,6 +3,9 @@
 `make eval` (= `uv run python -m evals.run`) runs the whole suite against the real agent stack
 (graph, tools, guardrails, hybrid retrieval, Postgres) with the real models, scores every case,
 and writes `evals/reports/<run_id>/report.json` and `report.md`. It exits non-zero when a gate fails.
+It measures the real agent only: it exits 2 unless `LLM_PROVIDER=anthropic` (demo mode is a
+rule-based stand-in, so its scores would say nothing about the model), and the report records the
+provider and the model ids that ran. The key-free run is `python -m evals.redteam` (`make redteam`).
 It needs `ANTHROPIC_API_KEY` and the model ids from `.env` (see `.env.example`), a Postgres server
 at `EVAL_DATABASE_URL`, and the fastembed model in the cache.
 
@@ -112,8 +115,12 @@ evals/
   report.py estimate.py      reports, cost estimate
   datasets/v1/               cases/*.yaml, kb_labels.yaml, retrieval_queries.yaml
   thresholds.yaml            gates and recorded baseline
-  reports/<run_id>/          report.json, report.md
+  reports/<run_id>/          report.json, report.md (new run folders are git-ignored)
 ```
+
+Report folders under `evals/reports/` are ignored by git, so a local run never shows up as a
+change. The reports already committed stay tracked. To keep a report in the repo, add it with
+`git add -f evals/reports/<run_id>`.
 
 Versioning: the dataset is `datasets/v1`; changing expectations of existing cases means a new
 directory (`v2`), so baselines stay comparable. The judge prompt version is in its file name and

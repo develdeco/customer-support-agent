@@ -7,6 +7,8 @@ __pycache__/
 .cache/
 web/node_modules/
 web/dist/
-evals/reports/scratch/
+# New run folders are local by default. Reports already committed stay tracked; add a report
+# meant for the repo with `git add -f`.
+evals/reports/*/
 .claude/settings.local.json
 .claude/worktrees/
