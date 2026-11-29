@@ -15,4 +15,6 @@ key still fails fast.
 
 ## Consequences
 `LLM_PROVIDER=demo docker compose up` works on a fresh clone. Nothing measured in demo mode is
-reported as agent quality.
+reported as agent quality: `evals.run` exits 2 unless `LLM_PROVIDER=anthropic`, and
+`make redteam` is the key-free safety run. The stand-in never shows model-facing tool text to a
+customer; non-ok tool results map to fixed customer sentences.

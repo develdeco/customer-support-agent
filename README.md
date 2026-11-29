@@ -12,7 +12,7 @@ Built with Python 3.12, FastAPI, LangGraph and the Anthropic API, Postgres 16 wi
 local fastembed embeddings, OpenTelemetry to Langfuse, and a small React + Vite UI.
 
 > **Measurement status (2026-11-29).** Everything that can be measured without a model has been:
-> 428 tests, retrieval quality on 82 labeled queries, and a hostile-model run over all scripted
+> 496 tests, retrieval quality on 82 labeled queries, and a hostile-model run over all scripted
 > safety cases. The model-dependent eval metrics (task success, groundedness, escalation
 > precision and recall, cost, latency) have **not been run yet**: no `ANTHROPIC_API_KEY` was
 > available. See [Eval results](#eval-results). Nothing below is estimated or invented.
@@ -82,17 +82,29 @@ docker compose up --build -d  # Postgres + API + UI on http://localhost:8000
 make seed                     # schema, 200 customers, 600 orders, help-center index
 ```
 
+Without a key the API exits at startup (the real agent needs one), so nothing answers on port
+8000: check `docker compose logs api` for the message. The schema changed since earlier
+versions (escalations gained `claimed_by_id`) and there are no migrations, so reseed an
+existing database: `docker compose down -v`, then `make seed` again.
+
 Then open http://localhost:8000. Pick a demo customer (each is a named scenario from
 [`docs/domain.md`](docs/domain.md), for example F01 has a refundable order and F05 an order above
-the refund limit) or continue as a guest and verify in chat. The **Handoff inbox** and
-**Conversation review** tabs log in as a demo human agent.
+the refund limit) or continue as a guest and verify in chat with the email and an order number of
+a fixture, for example `maya.okafor@example.com` with `QM-100001`, or `daniel.reyes@example.net`
+with `QM-100002`. The **Handoff inbox** and **Conversation review** tabs log in as a demo human
+agent.
 
-**No API key?** Run the whole product with a rule-based stand-in for the model; tools,
-guardrails, retrieval, handoff and review are the real code, and the UI shows a banner:
+**No API key?** To click through the product, run it with a rule-based stand-in for the model;
+tools, guardrails, retrieval, handoff and review are the real code, and the UI shows a banner.
+Set `LLM_PROVIDER=demo` in `.env` (this works in any shell, including PowerShell), or prefix
+the command in bash:
 
 ```bash
 LLM_PROVIDER=demo docker compose up --build -d && make seed
 ```
+
+Demo mode is for clicking through the product only. `make eval` refuses to run in it, because the
+stand-in is not the agent being measured; `make redteam` is the key-free safety run.
 
 Other targets:
 
@@ -107,7 +119,12 @@ Other targets:
 
 On Windows without `make`, run the command each target shows in the [Makefile](Makefile), for
 example `docker compose run --rm api support-agent seed` and `uv run pytest`. Docker publishes
-Postgres on host port 55432 so it does not clash with a local Postgres.
+Postgres on host port 55432 so it does not clash with a local Postgres, and the API on
+127.0.0.1:8000 only.
+
+Windows note: clone to a short path (for example `C:\src\quillmoor`) or enable long paths. One
+file in the `anthropic` package has a path over 260 characters under a deep checkout, and
+`uv sync` silently skips it.
 
 Tracing is off unless `LANGFUSE_*` is set. A local Langfuse without any paid service:
 `docker compose -f compose.yaml -f compose.langfuse.yaml up -d` (see
@@ -175,9 +192,13 @@ docs/             domain spec, ADRs, library research digests, tracing guide
   ([ADR 0007](docs/decisions/0007-native-fastapi-sse.md)).
 - Article text is not sanitized, on purpose, so the injection evals test the agent itself
   ([ADR 0011](docs/decisions/0011-unsanitized-articles.md)); production should also sanitize.
-- Demo login only; guest conversations are reachable by their unguessable id. The per-conversation
-  turn lock lives in process memory, so the API runs as a single worker.
-- No migrations: the schema comes from ORM metadata and changes need a reseed. Seed dates are
+- Demo login is not authentication: anyone who can reach the API can act as any customer or as a
+  human agent, and `DEMO_AUTH_SECRET` only signs the demo tokens. Never expose this app to an
+  untrusted network; compose publishes the API on 127.0.0.1 only. Guest conversations are
+  reachable by their unguessable id. The per-conversation turn lock lives in process memory, so
+  the API runs as a single worker.
+- No migrations: the schema comes from ORM metadata and changes need a reseed (the
+  `claimed_by_id` column on escalations is the latest such change). Seed dates are
   relative to seeding time, so reseed before a demo (F14's refund window closes hours after it).
 - Retrieval is tuned on a 40-article corpus and 82 queries; two short conversational queries
   ("get me a real person") are gated as not relevant and rely on the router and handoff path.
