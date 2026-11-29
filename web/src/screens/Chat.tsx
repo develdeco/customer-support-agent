@@ -125,7 +125,7 @@ function Welcome(props: { onSession: (s: Session) => void; onGuest: () => void }
             <button className="picker-item" onClick={() => void pick(c)}>
               <span className="picker-name">{c.name}</span>
               <span className="picker-meta">{c.email}</span>
-              <span className="tag">{c.scenario}</span>
+              <span className="picker-desc">{c.description ?? c.scenario}</span>
             </button>
           </li>
         ))}
@@ -357,13 +357,13 @@ function Conversation(props: {
                 className="btn primary"
                 onClick={() => void send("Yes, go ahead", { confirm_action_id: pending.action_id })}
               >
-                Confirm
+                Yes, go ahead
               </button>
               <button
                 className="btn"
-                onClick={() => void send("No, cancel that", { decline_action_id: pending.action_id })}
+                onClick={() => void send("No, don't do that", { decline_action_id: pending.action_id })}
               >
-                Cancel
+                No, don't
               </button>
             </div>
           </div>
