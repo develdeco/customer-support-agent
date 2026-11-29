@@ -9,12 +9,14 @@ incl. cache read/write, cost), `tool`, `retriever`, `guardrail`. Code: `src/supp
 - `redact.py`: `redact(text)` / `redact_obj(obj)`. Emails, US street addresses (pattern plus the
   fixture addresses), card numbers, last-4 fragments, CVV codes and US phones become
   `[EMAIL]`, `[ADDRESS]`, `[CARD]`, `[CARD_LAST4]`, `[CVV]`, `[PHONE]`. Order numbers, KB ids,
-  SKUs, money and dates are untouched.
+  SKUs, money and dates are untouched. Long digit runs that look like a card or phone number are
+  masked even when harmless; over-redaction is the safe direction and is left as is.
 - `langfuse_tracer.py`: `LangfuseTracer`. Two redaction layers: the SDK `mask` hook (all input,
   output, metadata) and `mask_otel_spans` (every string attribute, fail closed). Span events are
   not maskable by the SDK, so errors are reported as an exception type name only.
 - `logging.py`: `configure_logging(level)` adds a redaction filter to root and uvicorn handlers and
-  quiets the Langfuse "no keys" warnings.
+  quiets the Langfuse "no keys" warnings. The filter redacts the message and string args in
+  place and keeps the args shape, so uvicorn's access formatter still works.
 - `tracing.py`: `build_tracer(settings)` returns `LangfuseTracer` when public key, secret key and
   base URL are all set, else `NoopTracer`. It never raises. Tracing failures never affect requests.
 

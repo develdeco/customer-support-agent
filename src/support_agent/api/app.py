@@ -38,9 +38,13 @@ def create_app(container: Container | None = None, settings: Settings | None = N
     app.include_router(review.router)
 
     @app.get("/api/health")
-    async def health() -> dict[str, str]:
+    async def health() -> dict[str, str | bool]:
         # `llm` lets the UI warn when the rule-based demo model stands in for the real one.
-        return {"status": "ok", "llm": settings.llm_provider}
+        return {
+            "status": "ok",
+            "llm": settings.llm_provider,
+            "tracing": settings.tracing_enabled,
+        }
 
     if settings.web_dist_dir.is_dir():
         app.mount("/", StaticFiles(directory=settings.web_dist_dir, html=True), name="web")

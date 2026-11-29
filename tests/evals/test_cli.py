@@ -18,6 +18,17 @@ def test_validate_only_checks_the_dataset_offline(capsys: pytest.CaptureFixture[
     assert "cases valid" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("provider", ["demo", "fake"])
+def test_eval_refuses_to_measure_a_stand_in_model(
+    provider: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = Settings(_env_file=None, llm_provider=provider)  # type: ignore[call-arg,arg-type]
+    monkeypatch.setattr("support_agent.config.get_settings", lambda: settings)
+    assert main(["--cases", "KQ-01"]) == 2
+    err = capsys.readouterr().err
+    assert "rule-based stand-in" in err and "evals.redteam" in err
+
+
 def test_missing_api_key_is_a_clear_configuration_error(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

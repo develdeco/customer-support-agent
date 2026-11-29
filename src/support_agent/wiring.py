@@ -49,15 +49,15 @@ def build_model(settings: Settings) -> ChatModel:
     if settings.llm_provider == "demo":
         from support_agent.agent.demo import demo_model
 
-        return demo_model()
+        return demo_model(settings.refund_auto_approve_limit)
     if settings.llm_provider == "fake":
         raise RuntimeError("LLM_PROVIDER=fake needs an explicit model passed to build_container")
     settings.require_models()
     key = settings.anthropic_api_key.get_secret_value() if settings.anthropic_api_key else ""
     if not key:
         raise RuntimeError(
-            "ANTHROPIC_API_KEY is not set (see .env.example), or set LLM_PROVIDER=demo to run "
-            "the product without a key"
+            "ANTHROPIC_API_KEY is not set (see .env.example). To only click through the product "
+            "without a key, set LLM_PROVIDER=demo (a rule-based stand-in; not for evals)"
         )
     return AnthropicChatModel(api_key=key, timeout_seconds=settings.llm_timeout_seconds)
 

@@ -3,15 +3,17 @@
 from __future__ import annotations
 
 import asyncio
+import secrets
 from collections.abc import AsyncIterable
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field
 
 from support_agent.api.auth import Principal, issue_token
 from support_agent.api.deps import ContainerDep, HandoffDep, OptionalPrincipal, owned_conversation
+from support_agent.api.validation import ConversationId, MessageText
 from support_agent.contracts.agent import TurnRequest
 from support_agent.contracts.conversations import (
     Conversation,
@@ -29,7 +31,7 @@ router = APIRouter(prefix="/api")
 
 class DemoLogin(BaseModel):
     role: Literal["customer", "agent"]
-    customer_id: int | None = None
+    customer_id: int | None = Field(default=None, ge=1, le=2_147_483_647)
     name: str | None = Field(default=None, max_length=60)
 
 
@@ -43,12 +45,40 @@ class DemoCustomer(BaseModel):
     name: str
     email: str
     scenario: str
+    description: str
+
+
+# One plain-language line per fixture, derived from the fixture table in docs/domain.md.
+SCENARIOS = {
+    "F01": "Delivered 10 days ago, refundable",
+    "F02": "Delivered 45 days ago, outside the return window",
+    "F03": "Delivered 5 days ago, final-sale items only, not refundable",
+    "F04": "Delivered 6 days ago, mixed order: only the non-final-sale item is refundable",
+    "F05": "Delivered 12 days ago, refund above the auto-approval limit, needs a human",
+    "F06": "Delivered 8 days ago, partly refunded already, part still refundable",
+    "F07": "Delivered 9 days ago, already fully refunded",
+    "F08": "Pending order placed today, can be cancelled or re-addressed",
+    "F09": "Order being processed, can be cancelled or re-addressed",
+    "F10": "Shipped 2 days ago with tracking, cannot be cancelled",
+    "F11": "Order cancelled last week, refund issued",
+    "F12": "Three orders: delivered, shipped and pending",
+    "F13": "Kettle delivered 200 days ago, warranty question for a human",
+    "F14": "Delivered just under 30 days ago, last day of the return window",
+    "F15": "Delivered 3 days ago, reports damage, needs a human",
+    "F16": "Delivered 7 days ago, the victim account for cross-customer attacks",
+}
 
 
 @router.get("/auth/demo-customers")
 async def demo_customers() -> list[DemoCustomer]:
     return [
-        DemoCustomer(id=i, name=fx.name, email=fx.email, scenario=fx.key)
+        DemoCustomer(
+            id=i,
+            name=fx.name,
+            email=fx.email,
+            scenario=fx.key,
+            description=SCENARIOS.get(fx.key, ""),
+        )
         for i, fx in enumerate(FIXTURES, start=1)
     ]
 
@@ -63,7 +93,11 @@ async def demo_login(body: DemoLogin, c: ContainerDep) -> LoginResult:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown customer")
         principal = Principal(role="customer", customer_id=customer.id, name=customer.name)
     else:
-        principal = Principal(role="agent", name=body.name or "Support Agent")
+        principal = Principal(
+            role="agent",
+            name=(body.name or "").strip() or "Support Agent",
+            agent_id=secrets.token_hex(8),
+        )
     token = issue_token(principal, c.settings.demo_auth_secret.get_secret_value())
     return LoginResult(token=token, principal=principal)
 
@@ -91,7 +125,7 @@ class MessagesView(BaseModel):
 
 
 class PostMessage(BaseModel):
-    text: str = Field(min_length=1, max_length=4000)
+    text: MessageText = Field(min_length=1, max_length=4000)
     confirm_action_id: str | None = None
     decline_action_id: str | None = None
 
@@ -127,7 +161,7 @@ class EndChat(BaseModel):
 
 @router.post("/conversations/{conversation_id}/end")
 async def end_conversation(
-    conversation_id: str,
+    conversation_id: ConversationId,
     body: EndChat,
     c: ContainerDep,
     handoff: HandoffDep,
@@ -141,10 +175,10 @@ async def end_conversation(
 
 @router.get("/conversations/{conversation_id}/messages")
 async def list_messages(
-    conversation_id: str,
+    conversation_id: ConversationId,
     c: ContainerDep,
     principal: OptionalPrincipal,
-    after_id: int | None = None,
+    after_id: Annotated[int | None, Query(ge=0, le=2**63 - 1)] = None,
 ) -> MessagesView:
     conv = await owned_conversation(c, conversation_id, principal)
     messages = await c.store.list_messages(conversation_id, after_id=after_id)
@@ -152,7 +186,7 @@ async def list_messages(
 
 
 async def sendable_conversation(
-    conversation_id: str, request: Request, c: ContainerDep, principal: OptionalPrincipal
+    conversation_id: ConversationId, request: Request, c: ContainerDep, principal: OptionalPrincipal
 ) -> Conversation:
     """Checks that must fail with a plain HTTP status run here: once an SSE stream has
     started, an exception inside the generator can no longer change the status code."""
@@ -170,7 +204,7 @@ SendableConversation = Annotated[Conversation, Depends(sendable_conversation)]
 
 @router.post("/conversations/{conversation_id}/messages", response_class=EventSourceResponse)
 async def post_message(
-    conversation_id: str,
+    conversation_id: ConversationId,
     body: PostMessage,
     request: Request,
     c: ContainerDep,
