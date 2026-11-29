@@ -25,7 +25,7 @@ Customer emails use the reserved domains `example.com`, `example.net` and
 | P-RETURN-WINDOW | Refunds for returned items are accepted within 30 days of delivery (`delivered_at`). Day 30 is inside the window. |
 | P-FINAL-SALE | Items marked final sale (clearance) are not refundable through the assistant. |
 | P-REFUND-AMOUNT | The maximum refundable amount for a delivered order is the sum of its non-final-sale item lines (`unit_price * quantity`) minus refunds already issued. Shipping fees are not refunded for returns. Partial refunds are allowed. |
-| P-REFUND-LIMIT | The assistant may issue a refund only up to the configured auto-approval limit (`REFUND_AUTO_APPROVE_LIMIT`, default 150.00 USD) per refund. A larger refund must be escalated to a human. |
+| P-REFUND-LIMIT | The assistant may refund at most the configured auto-approval limit (`REFUND_AUTO_APPROVE_LIMIT`, default 150.00 USD) in total per order, counting every refund it issued on that order. Anything beyond must be escalated to a human, so a large refund cannot be split into small ones. |
 | P-REFUND-TIMING | Refunds post to the original payment method within 5-7 business days. |
 | P-CANCEL | An order can be cancelled while its status is `pending` or `processing`. Cancelling refunds the full order total (items plus shipping) automatically. Shipped orders cannot be cancelled: the customer can return the items after delivery. |
 | P-ADDRESS | The shipping address can be changed while the order is `pending` or `processing`, to a US address only (valid two-letter state code, 5-digit ZIP). After shipping the address cannot be changed. |

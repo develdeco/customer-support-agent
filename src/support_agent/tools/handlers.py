@@ -342,13 +342,21 @@ async def issue_refund(args: IssueRefundInput, ctx: ToolContext) -> ToolResult:
                 guardrail="P-REFUND-AMOUNT",
                 data={"max_refundable": str(live.max_refundable)},
             )
-    if amount > ctx.refund_auto_approve_limit:
+    # P-REFUND-LIMIT applies to the total the assistant refunds on one order, so a large refund
+    # cannot be split into several small ones to stay under the limit.
+    already = money(
+        sum((r.amount for r in order.refunds if r.created_by == "assistant"), Decimal("0"))
+    )
+    limit = money(ctx.refund_auto_approve_limit)
+    if already + amount > limit:
         return ToolResult(
             status=ToolStatus.REQUIRES_HUMAN,
-            message=f"A refund above {money(ctx.refund_auto_approve_limit)} USD needs a human "
-            "agent. Call escalate_to_human with reason refund_above_limit and a summary; tell "
-            "the customer a human will review it. Do not promise the refund.",
+            message=f"The assistant can refund at most {limit} USD in total per order "
+            f"(already refunded by the assistant on {number}: {already} USD). This refund needs "
+            "a human agent. Call escalate_to_human with reason refund_above_limit and a summary; "
+            "tell the customer a human will review it. Do not promise the refund.",
             guardrail="P-REFUND-LIMIT",
+            data={"limit": str(limit), "already_refunded_by_assistant": str(already)},
         )
     return await advance(ctx, plan)
 

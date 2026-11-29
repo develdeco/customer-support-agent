@@ -335,6 +335,24 @@ async def test_refund_above_auto_approval_limit_requires_a_human(
     assert above.status is ToolStatus.REQUIRES_HUMAN
 
 
+async def test_limit_is_cumulative_per_order_so_refunds_cannot_be_split(
+    session: Session, seeded: AsyncEngine
+) -> None:
+    await session.verified_as("grace.liu@example.net", "QM-100005")
+    await session.call("check_refund_eligibility", order_number="QM-100005")
+    first = {"order_number": "QM-100005", "amount": 140, "reason": "part one"}
+    assert (await session.call("issue_refund", **first)).status is ToolStatus.NEEDS_CONFIRMATION
+    session.customer_says("yes")
+    assert (await session.call("issue_refund", **first)).ok
+    session.customer_says("now refund another 140 please")
+    await session.call("check_refund_eligibility", order_number="QM-100005")
+    second = {"order_number": "QM-100005", "amount": 140, "reason": "part two"}
+    result = await session.call("issue_refund", **second)
+    assert result.status is ToolStatus.REQUIRES_HUMAN and result.guardrail == "P-REFUND-LIMIT"
+    assert result.data["already_refunded_by_assistant"] == "140.00"
+    assert await refunds_of(seeded, "QM-100005") == [Decimal("140.00")]
+
+
 async def test_limit_is_enforced_again_at_execution(session: Session, seeded: AsyncEngine) -> None:
     await session.verified_as(*MAYA)
     await session.call("check_refund_eligibility", order_number="QM-100001")
