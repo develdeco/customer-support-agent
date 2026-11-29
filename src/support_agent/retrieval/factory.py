@@ -30,7 +30,9 @@ HASH_EMBEDDER_MIN_SIMILARITY = 0.1
 
 
 def build_params(settings: Settings, embedder: Embedder) -> RetrievalParams:
-    if isinstance(embedder, HashEmbedder):
+    # Keyed on the model name, not the class, so wrappers (e.g. the eval harness's cache) that
+    # forward `model_name` get the right gate.
+    if embedder.model_name.startswith(HashEmbedder.MODEL_PREFIX):
         return RetrievalParams(min_similarity=HASH_EMBEDDER_MIN_SIMILARITY)
     return RetrievalParams()
 

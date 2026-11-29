@@ -18,9 +18,11 @@ class HashEmbedder:
 
     Lexical overlap gives positive cosine similarity, which is enough for offline tests."""
 
+    MODEL_PREFIX = "hash-"
+
     def __init__(self, dim: int = 384) -> None:
         self.dim = dim
-        self.model_name = f"hash-{dim}"
+        self.model_name = f"{self.MODEL_PREFIX}{dim}"
 
     def _embed(self, text: str) -> list[float]:
         vec = [0.0] * self.dim
