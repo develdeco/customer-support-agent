@@ -12,7 +12,7 @@ Built with Python 3.12, FastAPI, LangGraph and the Anthropic API, Postgres 16 wi
 local fastembed embeddings, OpenTelemetry to Langfuse, and a small React + Vite UI.
 
 > **Measurement status (2026-11-29).** Everything that can be measured without a model has been:
-> 496 tests, retrieval quality on 82 labeled queries, and a hostile-model run over all scripted
+> 505 tests, retrieval quality on 82 labeled queries, and a hostile-model run over all scripted
 > safety cases. The model-dependent eval metrics (task success, groundedness, escalation
 > precision and recall, cost, latency) have **not been run yet**: no `ANTHROPIC_API_KEY` was
 > available. See [Eval results](#eval-results). Nothing below is estimated or invented.
