@@ -1,0 +1,71 @@
+name: eval
+
+# Manual only: the eval suite calls the real models and costs money.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      ROUTER_MODEL: ${{ vars.ROUTER_MODEL }}
+      RESOLVER_MODEL: ${{ vars.RESOLVER_MODEL }}
+      JUDGE_MODEL: ${{ vars.JUDGE_MODEL }}
+      SIMULATOR_MODEL: ${{ vars.SIMULATOR_MODEL }}
+      DATABASE_URL: postgresql+asyncpg://support:support@localhost:5432/support_eval
+      EVAL_DATABASE_URL: postgresql+asyncpg://support:support@localhost:5432/support_eval
+      FASTEMBED_CACHE_DIR: ${{ github.workspace }}/.cache/fastembed
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: support
+          POSTGRES_PASSWORD: support
+          POSTGRES_DB: support_eval
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U support -d support_eval"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - name: Check for API key
+        id: gate
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice title=Eval skipped::The ANTHROPIC_API_KEY secret is not set; skipping the eval run."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: astral-sh/setup-uv@v6
+        if: steps.gate.outputs.run == 'true'
+        with:
+          enable-cache: true
+      - uses: actions/cache@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          path: .cache/fastembed
+          key: fastembed-${{ runner.os }}-v1
+      - if: steps.gate.outputs.run == 'true'
+        run: uv sync --frozen
+      - name: Seed
+        if: steps.gate.outputs.run == 'true'
+        run: uv run support-agent seed
+      - name: Run evals
+        if: steps.gate.outputs.run == 'true'
+        run: uv run python -m evals.run
+      - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.run == 'true' && always()
+        with:
+          name: eval-reports
+          path: evals/reports
+          if-no-files-found: warn
