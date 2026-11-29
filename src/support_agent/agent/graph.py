@@ -28,7 +28,6 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from pydantic import BaseModel
 
-from support_agent.agent.models import ResolveCall
 from support_agent.agent.prompts import (
     HANDOFF_REPLY,
     REFUSAL_REPLY,
@@ -367,7 +366,7 @@ def _text(text: str) -> ContentBlock:
 async def resolve_node(state: AgentState, runtime: Runtime[AgentDeps]) -> dict[str, Any]:
     deps = runtime.context
     write = get_stream_writer()
-    call = ResolveCall(
+    call = ModelCall(
         purpose="resolve",
         model=deps.resolver_model,
         system=RESOLVER_SYSTEM,
@@ -471,7 +470,7 @@ async def finalize_node(state: AgentState, runtime: Runtime[AgentDeps]) -> dict[
     """Step cap reached: one last resolve call that cannot call tools."""
     deps = runtime.context
     write = get_stream_writer()
-    call = ResolveCall(
+    call = ModelCall(
         purpose="resolve",
         model=deps.resolver_model,
         system=RESOLVER_SYSTEM,

@@ -6,7 +6,7 @@ import json
 from itertools import pairwise
 from typing import Any
 
-from support_agent.agent.models import FakeChatModel, ResolveCall, text_block, tool_use_block
+from support_agent.agent.models import FakeChatModel, text_block, tool_use_block
 from support_agent.agent.prompts import (
     REFUSAL_REPLY,
     RESOLVER_SYSTEM,
@@ -92,7 +92,7 @@ async def test_step_cap_answers_every_tool_use_and_ends_without_tools() -> None:
     def script(call: ModelCall) -> list[ContentBlock] | ModelResponse:
         if call.purpose == "route":
             return route_json("order_status")
-        if isinstance(call, ResolveCall) and call.tool_choice == {"type": "none"}:
+        if call.tool_choice == {"type": "none"}:
             return [text_block("I could only partly check. Here is what I found.")]
         n = len([m for m in call.messages if m["role"] == "assistant"])
         return [
@@ -106,7 +106,7 @@ async def test_step_cap_answers_every_tool_use_and_ends_without_tools() -> None:
 
     resolves = [c for c in model.calls if c.purpose == "resolve"]
     assert len(resolves) == 4  # 3 steps + the final no-tools call
-    assert isinstance(resolves[-1], ResolveCall) and resolves[-1].tool_choice == {"type": "none"}
+    assert resolves[-1].tool_choice == {"type": "none"}
     assert all(c.tools == resolves[0].tools for c in resolves)  # tool list unchanged
     assert len(h.executor.executed) == 6  # all calls of the capped step still ran
     assert done(events).text == "I could only partly check. Here is what I found."

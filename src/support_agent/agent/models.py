@@ -8,7 +8,6 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 import anthropic
-from pydantic import Field
 
 from support_agent.contracts.model import (
     ContentBlock,
@@ -27,16 +26,6 @@ def _usage(raw: Any) -> Usage:
         cache_read_input_tokens=getattr(raw, "cache_read_input_tokens", 0) or 0,
         cache_creation_input_tokens=getattr(raw, "cache_creation_input_tokens", 0) or 0,
     )
-
-
-class ResolveCall(ModelCall):
-    """A `ModelCall` with the `tool_choice` knob the contract lacks (see docs/requests/agent.md).
-
-    The step-cap final call sends `{"type": "none"}`: tools stay in the request (the cached
-    prefix and preserved-thinking binding need an unchanged tool list) but cannot be called.
-    Drop this subclass once `ModelCall.tool_choice` exists in the contract."""
-
-    tool_choice: dict[str, Any] | None = Field(default=None)
 
 
 class AnthropicChatModel:
@@ -63,10 +52,13 @@ class AnthropicChatModel:
                 {"type": "text", "text": call.system, "cache_control": {"type": "ephemeral"}}
             ],
             "messages": call.messages,
+            # Second breakpoint: the API caches the conversation prefix up to the last block, so
+            # each tool-loop step and each later turn re-reads history at the cache-read price.
+            "cache_control": {"type": "ephemeral"},
         }
         if call.tools:
             kwargs["tools"] = call.tools
-            tool_choice = getattr(call, "tool_choice", None)
+            tool_choice = call.tool_choice
             if tool_choice:
                 kwargs["tool_choice"] = tool_choice
         output_config: dict[str, Any] = {}

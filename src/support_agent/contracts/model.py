@@ -44,6 +44,9 @@ class ModelCall(BaseModel):
     messages: list[MessageParam]
     tools: list[ToolDefinition] = Field(default_factory=list)
     max_tokens: int = 4096
+    tool_choice: dict[str, Any] | None = Field(
+        default=None, description='e.g. {"type": "none"}; forced any/tool is a 400 on Opus 5.5'
+    )
     effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     output_schema: dict[str, Any] | None = Field(
         default=None, description="JSON schema for structured output (no tools allowed with it)"
