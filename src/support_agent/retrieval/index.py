@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from support_agent.contracts.retrieval import Article, Embedder
 from support_agent.db.models import ArticleRow, ChunkRow
 from support_agent.db.schema import KB_TABLES, truncate
-from support_agent.retrieval.articles import chunk_article
+from support_agent.retrieval.articles import DEFAULT_MIN_CHARS, chunk_article
 
 
 def embedding_text(title: str, heading: str | None, text: str) -> str:
@@ -19,12 +19,16 @@ def embedding_text(title: str, heading: str | None, text: str) -> str:
 
 
 async def index_articles(
-    engine: AsyncEngine, articles: Sequence[Article], embedder: Embedder
+    engine: AsyncEngine,
+    articles: Sequence[Article],
+    embedder: Embedder,
+    *,
+    min_chars: int = DEFAULT_MIN_CHARS,
 ) -> int:
     """Replace the help-center index. Returns the number of chunks written."""
     rows: list[dict[str, object]] = []
     for article in articles:
-        for chunk in chunk_article(article):
+        for chunk in chunk_article(article, min_chars=min_chars):
             rows.append(
                 {
                     "id": chunk.id,
