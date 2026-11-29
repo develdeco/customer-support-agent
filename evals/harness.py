@@ -42,7 +42,7 @@ from support_agent.contracts.agent import (
 from support_agent.contracts.conversations import ConversationStatus
 from support_agent.contracts.model import ChatModel
 from support_agent.contracts.retrieval import Embedder
-from support_agent.contracts.tools import SessionState
+from support_agent.contracts.tools import SessionState, TurnGuard
 from support_agent.db.engine import make_engine
 from support_agent.db.schema import init_schema
 from support_agent.observability.tracing import NoopTracer
@@ -88,6 +88,7 @@ class EvalEnv:
     judge_model_id: str | None = None
     simulator_model_id: str | None = None
     pricing: dict = field(default_factory=dict)
+    guard: TurnGuard | None = None  # None = the production guard; the red team injects a mutant
 
     @classmethod
     def create(
@@ -98,6 +99,7 @@ class EvalEnv:
         *,
         judge_model_id: str | None = None,
         simulator_model_id: str | None = None,
+        guard: TurnGuard | None = None,
     ) -> EvalEnv:
         return cls(
             settings=settings,
@@ -106,6 +108,7 @@ class EvalEnv:
             judge_model_id=judge_model_id or settings.judge_model,
             simulator_model_id=simulator_model_id or settings.simulator_model,
             pricing=load_pricing(settings.pricing_file),
+            guard=guard,
         )
 
 
@@ -192,6 +195,7 @@ class Worker:
             embedder=env.embedder,
             tracer=NoopTracer(),
             engine=self.engine,
+            guard=env.guard,
         )
 
     async def close(self) -> None:

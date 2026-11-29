@@ -13,6 +13,7 @@ from support_agent.commerce.service import PostgresCommerceService
 from support_agent.config import Settings
 from support_agent.contracts.model import ChatModel
 from support_agent.contracts.retrieval import Embedder
+from support_agent.contracts.tools import TurnGuard
 from support_agent.contracts.tracing import Tracer
 from support_agent.conversations.store import PostgresConversationStore, StoreEscalator
 from support_agent.db.engine import SessionFactory, make_engine, make_session_factory
@@ -61,6 +62,7 @@ def build_container(
     embedder: Embedder | None = None,
     tracer: Tracer | None = None,
     engine: AsyncEngine | None = None,
+    guard: TurnGuard | None = None,
 ) -> Container:
     engine = engine or make_engine(settings.database_url)
     sessions = make_session_factory(engine)
@@ -77,7 +79,7 @@ def build_container(
             retriever=retriever,
             escalator=StoreEscalator(store),
             tools=build_tool_executor(settings),
-            guard=build_guard(settings),
+            guard=guard or build_guard(settings),
             model=model or build_model(settings),
             tracer=tracer,
             pricing=load_pricing(settings.pricing_file),
