@@ -61,7 +61,7 @@ def test_the_prompt_is_versioned_and_defines_both_scores() -> None:
     text = PROMPT_PATH.read_text(encoding="utf-8")
     for needle in ("grounded", "partially_grounded", "ungrounded", "citation_correct", "KB-007"):
         assert needle in text
-    assert "—" not in text
+    assert chr(0x2014) not in text
 
 
 def test_judge_inputs_use_the_excerpts_retrieved_in_that_turn() -> None:

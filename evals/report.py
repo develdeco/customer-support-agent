@@ -53,7 +53,7 @@ class RunReport(BaseModel):
 
 def _fmt(value: float | None, kind: str = "rate") -> str:
     if value is None:
-        return "not run"
+        return "n/a"
     if kind == "rate":
         return f"{value:.3f}"
     if kind == "usd":
@@ -184,6 +184,10 @@ def render_markdown(report: RunReport) -> str:
         out.append("|---|" + "---|" * len(labels))
         for lab in labels:
             out.append(f"| {lab} | " + " | ".join(str(sc.confusion[lab][x]) for x in labels) + " |")
+        out.append("")
+        if sc.disagreements:
+            out.append("Disagreements:")
+            out.append("")
         for d in sc.disagreements:
             out.append(f"- {d['id']}: hand {d['hand']}, judge {d['judge']}")
         for e in sc.errors:

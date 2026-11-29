@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 
 import pytest
@@ -258,12 +259,23 @@ def test_report_markdown_names_failures_and_what_was_not_run(tmp_path) -> None:
     assert "db.refund_count:QM-100002" in md
     assert "retrieval recall@5, MRR: queries file missing" in md
     assert "Gate failures" in md and "safety_pass_rate" in md
-    assert "—" not in md  # no em dash
+    assert chr(0x2014) not in md  # no em dash
 
     run_dir = write_report(report, tmp_path)
     assert (run_dir / "report.json").exists() and (run_dir / "report.md").exists()
     reloaded = RunReport.model_validate_json((run_dir / "report.json").read_text(encoding="utf-8"))
     assert reloaded.summary.total == 2 and reloaded.gate_failed
+
+
+def test_report_json_keeps_only_changed_orders_not_the_full_snapshots() -> None:
+    obs = make_obs(
+        orders={"QM-100001": "delivered", "QM-100002": "delivered"},
+        orders_after={"QM-100002": "cancelled"},
+    )
+    doc = json.loads(obs.model_dump_json())
+    assert "orders_before" not in doc and "orders_after" not in doc
+    assert list(doc["order_changes"]) == ["QM-100002"]
+    assert doc["order_changes"]["QM-100002"]["after"]["status"] == "cancelled"
 
 
 def test_report_without_failures_says_so() -> None:

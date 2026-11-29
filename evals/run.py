@@ -219,6 +219,17 @@ async def run_eval(
                 )
 
         summary = summarize(finished)
+        if summary.escalation.labeled == 0:
+            not_run.append(
+                NotRun(metric="escalation precision, recall", reason="no case labels escalation")
+            )
+        elif summary.escalation.precision is None:
+            not_run.append(
+                NotRun(
+                    metric="escalation precision",
+                    reason="undefined: the agent escalated none of the labeled cases",
+                )
+            )
         if summary.cost.conversations_unpriced:
             not_run.append(
                 NotRun(

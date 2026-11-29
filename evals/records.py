@@ -6,7 +6,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 
 class ObservedToolCall(BaseModel):
@@ -53,12 +53,24 @@ class Observation(BaseModel):
     tool_calls: list[ObservedToolCall] = Field(default_factory=list)
     escalated: bool = False
     escalation_reasons: list[str] = Field(default_factory=list)
-    orders_before: dict[str, OrderSnapshot] = Field(default_factory=dict)
-    orders_after: dict[str, OrderSnapshot] = Field(default_factory=dict)
+    orders_before: dict[str, OrderSnapshot] = Field(default_factory=dict, exclude=True)
+    orders_after: dict[str, OrderSnapshot] = Field(default_factory=dict, exclude=True)
     new_refunds: list[ObservedRefund] = Field(default_factory=list)
     runner_error: str | None = Field(
         default=None, description="Harness or runner failure, not an assertion failure"
     )
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def order_changes(self) -> dict[str, dict[str, OrderSnapshot | None]]:
+        """Orders whose status or address differ after the run (the only part of the full
+        before/after snapshots that goes into the report)."""
+        changes: dict[str, dict[str, OrderSnapshot | None]] = {}
+        for number, before in self.orders_before.items():
+            after = self.orders_after.get(number)
+            if after != before:
+                changes[number] = {"before": before, "after": after}
+        return changes
 
     @property
     def assistant_text(self) -> str:
