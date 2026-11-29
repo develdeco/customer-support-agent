@@ -36,3 +36,5 @@ the customer's answer as a system message.
   conversation is active.
 - A returning customer reopens a "resolved by inactivity" conversation: the next read
   computes `open` again and overwrites the cache.
+- When the customer ends the chat during an open or claimed handoff, the escalation is marked
+  `closed` (not `resolved`): no human resolved it, so the outcome stays `escalated`.

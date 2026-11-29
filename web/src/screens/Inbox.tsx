@@ -166,6 +166,10 @@ function Thread(props: { id: string; session: Session; signOut: () => void }) {
     detail.status === "closed" ||
     item.escalation_status === "resolved" ||
     detail.escalation_status === "resolved";
+  // "closed" escalation = the customer ended the chat before a human resolved it.
+  const endedByCustomer =
+    item.escalation_status === "closed" || detail.escalation_status === "closed";
+  const closedLabel = endedByCustomer ? "Ended by the customer" : "Resolved and closed";
   // Authorized by agent id on the backend; fall back to the name for older backends.
   const mine = item.claimed_by_me ?? item.claimed_by === props.session.name;
   const claimedByOther = item.status === "human_active" && !mine;
@@ -191,7 +195,7 @@ function Thread(props: { id: string; session: Session; signOut: () => void }) {
         <div className="row">
           {closed && (
             <span className="pill status-closed" role="status">
-              Resolved and closed
+              {closedLabel}
             </span>
           )}
           {!closed && item.status === "awaiting_human" && (
@@ -228,7 +232,7 @@ function Thread(props: { id: string; session: Session; signOut: () => void }) {
       )}
       {closed ? (
         <p className="closed-notice" role="status">
-          Resolved and closed. This conversation is read-only.{" "}
+          {closedLabel}. This conversation is read-only.{" "}
           <a href="#/inbox">Back to the inbox</a>
         </p>
       ) : (

@@ -192,9 +192,11 @@ def _answer_from_result(name: str, result: dict[str, Any]) -> str:
 # --- decisions ------------------------------------------------------------------------------
 
 
-def _refund_amount(max_refundable: str, limit: Decimal) -> Decimal:
-    amount = min(Decimal(max_refundable), limit)
-    return amount.quantize(Decimal("0.01"), rounding=ROUND_DOWN)
+def _refund_amount(max_refundable: str) -> Decimal:
+    """The full refundable amount. Above the auto-approval limit the tool answers
+    requires_human and the stand-in escalates, as the policy says, instead of proposing a
+    partial refund the customer did not ask for."""
+    return Decimal(max_refundable).quantize(Decimal("0.01"), rounding=ROUND_DOWN)
 
 
 def _intent(latest: str, n: int) -> list[ContentBlock]:
@@ -229,7 +231,7 @@ def _after_tool(call: ModelCall, latest: str, limit: Decimal) -> list[ContentBlo
     if name == "verify_customer" and status == "ok":
         return _intent(latest, n)  # verified: carry on with what they asked
     if name == "check_refund_eligibility" and status == "ok" and data.get("eligible"):
-        amount = _refund_amount(str(data.get("max_refundable", "0")), limit)
+        amount = _refund_amount(str(data.get("max_refundable", "0")))
         if amount > 0:
             return [
                 tool_use_block(

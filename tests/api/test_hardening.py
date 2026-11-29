@@ -70,7 +70,7 @@ async def test_resolved_conversation_detail_is_readable_and_closed(api: Api) -> 
 
 
 @pytest.mark.parametrize("claim_first", [False, True])
-async def test_end_chat_resolves_an_open_or_claimed_handoff(api: Api, claim_first: bool) -> None:
+async def test_end_chat_closes_an_open_or_claimed_handoff(api: Api, claim_first: bool) -> None:
     agent = await api.agent()
     customer = await api.customer()
     conversation_id = await escalated_conversation(api, customer)
@@ -89,11 +89,14 @@ async def test_end_chat_resolves_an_open_or_claimed_handoff(api: Api, claim_firs
                 {"c": conversation_id},
             )
         ).one()
-    assert row.status == "resolved" and row.resolved_at is not None
+    # Closed by the customer, not resolved by a human: the outcome stays escalated.
+    assert row.status == "closed" and row.resolved_at is not None
     assert (await api.client.get("/api/inbox", headers=agent)).json() == []
     detail = (await api.client.get(f"/api/inbox/{conversation_id}", headers=agent)).json()
     assert detail["item"]["status"] == "closed"
-    assert detail["item"]["escalation_status"] == "resolved"
+    assert detail["item"]["escalation_status"] == "closed"
+    rows = (await api.client.get("/api/review/conversations", headers=agent)).json()
+    assert [r["outcome"] for r in rows if r["id"] == conversation_id] == ["escalated"]
 
 
 async def test_human_reply_to_a_closed_conversation_is_409(api: Api) -> None:

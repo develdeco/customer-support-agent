@@ -187,13 +187,14 @@ async def test_ineligible_refund_is_explained_without_a_proposal(
     assert_customer_facing(reply)
 
 
-async def test_refund_is_capped_at_the_auto_approval_limit(demo: Api) -> None:
+async def test_refund_above_the_limit_escalates_instead_of_a_partial_offer(demo: Api) -> None:
     customer = await demo.customer(GRACE)  # 420.00 of items, limit 150.00
     conversation_id = await demo.new_conversation(customer)
-    await demo.say(conversation_id, "refund QM-100005", customer)
-    assert "Refund 150.00 USD for order QM-100005" in await last_reply(
-        demo, conversation_id, customer
-    )
+    events = await demo.say(conversation_id, "refund QM-100005", customer)
+    assert tools_used(events) == ["check_refund_eligibility", "issue_refund", "escalate_to_human"]
+    reply = await last_reply(demo, conversation_id, customer)
+    assert "150.00" not in reply and "handed this conversation" in reply
+    assert_customer_facing(reply)
 
 
 async def test_requires_human_result_escalates_with_a_customer_facing_reply(

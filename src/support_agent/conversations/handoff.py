@@ -199,14 +199,16 @@ class HandoffService:
             if conv.status == ConversationStatus.CLOSED.value:
                 return ConversationStatus.CLOSED
             escalated = await self._latest_escalation(session, conversation_id) is not None
-            if escalated:  # a handoff still open or claimed ends with the chat
+            if escalated:
+                # A handoff still open or claimed ends with the chat, but it was not resolved by
+                # a human, so it is "closed", not "resolved": the outcome stays ESCALATED.
                 await session.execute(
                     update(EscalationRow)
                     .where(
                         EscalationRow.conversation_id == conversation_id,
                         EscalationRow.status.in_(("open", "claimed")),
                     )
-                    .values(status="resolved", resolved_at=_now())
+                    .values(status="closed", resolved_at=_now())
                 )
                 await session.commit()
         # A handoff keeps its ESCALATED outcome; otherwise the answer is the outcome.
