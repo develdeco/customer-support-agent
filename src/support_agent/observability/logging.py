@@ -7,19 +7,34 @@ from __future__ import annotations
 
 import logging
 import traceback
+from typing import Any
 
 from support_agent.observability.redact import redact
 
 _UVICORN_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
 
 
+def _redact_args(args: Any) -> Any:
+    """Redact string args element-wise and keep the container and every other type.
+
+    Formatters unpack `record.args` (uvicorn's access formatter takes five positional values,
+    `%d` needs an int), so the shape must survive redaction.
+    """
+    if isinstance(args, tuple):
+        return tuple(redact(a) if isinstance(a, str) else a for a in args)
+    if isinstance(args, dict):
+        return {k: redact(v) if isinstance(v, str) else v for k, v in args.items()}
+    return args
+
+
 class RedactingFilter(logging.Filter):
-    """Rewrites each record so message, traceback and stack carry no PII."""
+    """Rewrites each record so message, args, traceback and stack carry no PII."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         try:
-            record.msg = redact(record.getMessage())
-            record.args = None
+            if isinstance(record.msg, str):
+                record.msg = redact(record.msg)
+            record.args = _redact_args(record.args)
             if record.exc_info and not record.exc_text:
                 record.exc_text = "".join(traceback.format_exception(*record.exc_info))
             if record.exc_text:

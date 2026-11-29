@@ -236,6 +236,7 @@ async def run_eval(
             git_commit=commit,
             git_dirty=dirty,
             models={
+                "provider": env.settings.llm_provider,
                 "router": env.settings.router_model,
                 "resolver": env.settings.resolver_model,
                 "judge": env.judge_model_id,
@@ -333,6 +334,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     from support_agent.wiring import build_model
 
     settings: Settings = get_settings()
+    if settings.llm_provider != "anthropic":
+        _log(
+            f"cannot run the eval suite with LLM_PROVIDER={settings.llm_provider}: the evals "
+            "measure the real agent only. Demo mode is a rule-based stand-in for clicking "
+            "through the product, so its scores would say nothing about the model.\n"
+            'For a key-free safety run use "python -m evals.redteam" (make redteam), or '
+            "--validate-only to check the dataset offline."
+        )
+        return 2
     try:
         model = build_model(settings)
     except RuntimeError as exc:

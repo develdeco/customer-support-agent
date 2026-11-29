@@ -85,8 +85,9 @@ class Settings(BaseSettings):
         if missing:
             raise RuntimeError(
                 f"Missing model configuration: {', '.join(missing)}. "
-                "Set them in the environment or .env (see .env.example), or set "
-                "LLM_PROVIDER=demo to run the product without a key."
+                "Set them in the environment or .env (see .env.example). To only click through "
+                "the product without a key, set LLM_PROVIDER=demo (a rule-based stand-in; "
+                "not for evals)."
             )
         assert self.router_model and self.resolver_model
         return self.router_model, self.resolver_model
