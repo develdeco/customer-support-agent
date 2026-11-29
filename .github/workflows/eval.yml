@@ -45,13 +45,13 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.gate.outputs.run == 'true'
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.0
         if: steps.gate.outputs.run == 'true'
         with:
           enable-cache: true
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: steps.gate.outputs.run == 'true'
         with:
           path: .cache/fastembed
@@ -64,7 +64,7 @@ jobs:
       - name: Run evals
         if: steps.gate.outputs.run == 'true'
         run: uv run python -m evals.run
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.gate.outputs.run == 'true' && always()
         with:
           name: eval-reports
