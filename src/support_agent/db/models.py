@@ -246,5 +246,6 @@ class EscalationRow(Base):
     priority: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), index=True)
     claimed_by: Mapped[str | None] = mapped_column(String(80))
+    claimed_by_id: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(TZDateTime, server_default=func.now())
     resolved_at: Mapped[datetime | None] = mapped_column(TZDateTime)

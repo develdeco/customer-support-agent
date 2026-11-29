@@ -16,6 +16,7 @@ class Principal(BaseModel):
     role: Literal["customer", "agent"]
     customer_id: int | None = None
     name: str
+    agent_id: str | None = None  # random id issued at agent login; claims and replies use it
 
 
 def _b64(data: bytes) -> str:

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from support_agent.api.auth import Principal, require_agent
 from support_agent.api.deps import ReviewDep
+from support_agent.api.validation import ConversationId
 from support_agent.contracts.conversations import Outcome
 from support_agent.conversations.handoff import NotFoundError
 from support_agent.conversations.review import ReviewDetail, ReviewRow
@@ -26,7 +27,7 @@ async def list_conversations(
 
 @router.get("/conversations/{conversation_id}")
 async def conversation_detail(
-    conversation_id: str, review: ReviewDep, agent: AgentDep
+    conversation_id: ConversationId, review: ReviewDep, agent: AgentDep
 ) -> ReviewDetail:
     try:
         return await review.get_detail(conversation_id)
