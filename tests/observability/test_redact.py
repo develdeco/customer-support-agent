@@ -99,3 +99,10 @@ def test_redact_obj_pydantic() -> None:
     from support_agent.contracts.model import Usage
 
     assert redact_obj(Usage(input_tokens=3))["input_tokens"] == 3
+
+
+def test_percent_encoded_emails_in_logged_urls_are_redacted() -> None:
+    from support_agent.observability.redact import redact
+
+    line = 'GET /api/review?who=daniel.reyes%40example.net HTTP/1.1" 200'
+    assert "daniel.reyes" not in redact(line)

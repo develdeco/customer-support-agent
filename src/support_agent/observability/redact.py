@@ -22,7 +22,8 @@ CARD_LAST4 = "[CARD_LAST4]"
 CVV = "[CVV]"
 PHONE = "[PHONE]"
 
-_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+# Also matches the percent-encoded form (name%40example.com) that shows up in logged URLs.
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+(?:@|%40)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 
 # 13-19 digits, optionally separated by single spaces or dashes; not part of a longer token.
 _CARD_RE = re.compile(r"(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])")

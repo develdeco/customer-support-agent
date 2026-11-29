@@ -757,6 +757,14 @@ tbody tr:last-child td {
   .bubble {
     max-width: 92%;
   }
+  /* Keep header and banner short on phones so the thread keeps most of the screen. */
+  .banner-detail {
+    display: none;
+  }
+  .demo-banner {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.8rem;
+  }
   .topbar nav a {
     padding: 10px 8px 8px;
     font-size: 0.9rem;
@@ -841,4 +849,9 @@ body,
 .retrieval,
 .tool summary {
   overflow-wrap: anywhere;
+}
+
+/* Citation ids never break mid-id (KB-/007). */
+.cite {
+  white-space: nowrap;
 }

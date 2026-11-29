@@ -84,9 +84,12 @@ export default function App() {
       </header>
       {health?.llm === "demo" && (
         <p className="demo-banner" role="status">
-          Demo mode: replies come from a rule-based stand-in, not the AI agent. Tools, guardrails,
-          retrieval, handoff and review are the real code. Set ANTHROPIC_API_KEY and
-          LLM_PROVIDER=anthropic to run the real agent.
+          Demo mode: replies come from a rule-based stand-in, not the AI agent.
+          <span className="banner-detail">
+            {" "}
+            Tools, guardrails, retrieval, handoff and review are the real code. Set
+            ANTHROPIC_API_KEY and LLM_PROVIDER=anthropic to run the real agent.
+          </span>
         </p>
       )}
       <main id="main" ref={main} tabIndex={-1}>

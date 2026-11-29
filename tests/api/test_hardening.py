@@ -214,3 +214,51 @@ async def test_health_reports_provider_and_tracing(api: Api) -> None:
     assert body["status"] == "ok"
     assert body["llm"] == api.container.settings.llm_provider
     assert body["tracing"] is False
+
+
+# --- second review: encodings, labels, ids ----------------------------------------------
+
+
+async def test_lone_surrogate_is_422_not_500(api: Api) -> None:
+    conversation_id = await api.new_conversation()
+    raw = rb'{"text": "hi \ud800"}'
+    r = await api.client.post(
+        f"/api/conversations/{conversation_id}/messages",
+        content=raw,
+        headers={"content-type": "application/json"},
+    )
+    assert r.status_code == 422
+    assert "input" not in r.text  # the 422 body never echoes what was sent
+    login = await api.client.post(
+        "/api/auth/demo-login",
+        content=rb'{"role": "agent", "name": "Ev\ud800"}',
+        headers={"content-type": "application/json"},
+    )
+    assert login.status_code == 422
+
+
+@pytest.mark.parametrize("name", ["Ev\x00il", "two\nlines", "   ", "​"])
+async def test_agent_display_name_is_a_clean_single_line(api: Api, name: str) -> None:
+    r = await api.client.post("/api/auth/demo-login", json={"role": "agent", "name": name})
+    assert r.status_code == 422
+
+
+async def test_crlf_is_normalized_and_zero_width_only_text_is_rejected(api: Api) -> None:
+    conversation_id = await api.new_conversation()
+    ok = await api.client.post(
+        f"/api/conversations/{conversation_id}/messages", json={"text": "line one\r\nline two"}
+    )
+    assert ok.status_code == 200
+    blank = await api.client.post(
+        f"/api/conversations/{conversation_id}/messages", json={"text": "​﻿"}
+    )
+    assert blank.status_code == 422
+
+
+async def test_action_ids_are_bounded(api: Api) -> None:
+    conversation_id = await api.new_conversation()
+    r = await api.client.post(
+        f"/api/conversations/{conversation_id}/messages",
+        json={"text": "yes", "confirm_action_id": "a" * 65},
+    )
+    assert r.status_code == 422

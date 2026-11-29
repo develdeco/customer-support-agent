@@ -316,3 +316,14 @@ def test_summarize_purpose_uses_the_customers_lines() -> None:
     )
     text = rule_based_script(call)[0]["text"]
     assert "my order is late" in text and "get me a person" in text
+
+
+async def test_an_offer_of_a_human_in_the_last_reply_does_not_hand_off_the_next_message(
+    demo: Api,
+) -> None:
+    customer = await demo.customer(16)  # F16, Zoe Adams, QM-100018 delivered 7 days ago
+    conversation_id = await demo.new_conversation(customer)
+    await demo.say(conversation_id, "hello", customer)  # the reply offers a human agent
+    events = await demo.say(conversation_id, "refund QM-100018", customer)
+    assert "escalate_to_human" not in tools_used(events)
+    assert tools_used(events)[0] == "check_refund_eligibility"

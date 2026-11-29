@@ -319,7 +319,10 @@ def rule_based_script(
     texts = _plain_user_texts(call)
     latest = texts[-1] if texts else ""
     if call.purpose == "route":
-        wants = bool(_HUMAN.search(latest))
+        # The router input may quote the assistant's previous message ("Assistant's previous
+        # message: ... Customer: ..."); only the customer's own words count.
+        customer_words = latest.rsplit("Customer: ", 1)[-1]
+        wants = bool(_HUMAN.search(customer_words))
         intent = "human_handoff" if wants else "policy_question"
         return [text_block(json.dumps({"intent": intent, "wants_human": wants}))]
     if call.purpose == "summarize":

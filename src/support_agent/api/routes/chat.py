@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from support_agent.api.auth import Principal, issue_token
 from support_agent.api.deps import ContainerDep, HandoffDep, OptionalPrincipal, owned_conversation
-from support_agent.api.validation import ConversationId, MessageText
+from support_agent.api.validation import ActionId, ConversationId, LabelText, MessageText
 from support_agent.contracts.agent import TurnRequest
 from support_agent.contracts.conversations import (
     Conversation,
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/api")
 class DemoLogin(BaseModel):
     role: Literal["customer", "agent"]
     customer_id: int | None = Field(default=None, ge=1, le=2_147_483_647)
-    name: str | None = Field(default=None, max_length=60)
+    name: LabelText | None = Field(default=None, min_length=1, max_length=60)
 
 
 class LoginResult(BaseModel):
@@ -126,8 +126,8 @@ class MessagesView(BaseModel):
 
 class PostMessage(BaseModel):
     text: MessageText = Field(min_length=1, max_length=4000)
-    confirm_action_id: str | None = None
-    decline_action_id: str | None = None
+    confirm_action_id: ActionId | None = Field(default=None, max_length=64)
+    decline_action_id: ActionId | None = Field(default=None, max_length=64)
 
 
 def _view(conv: Conversation) -> ConversationView:
