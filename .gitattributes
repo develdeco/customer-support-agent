@@ -1,0 +1,9 @@
+# Text files are stored with LF endings whatever the platform that writes them.
+* text=auto eol=lf
+
+# Eval reports are kept byte for byte as the eval runner wrote them.
+evals/reports/** -text
+
+*.png binary
+*.gif binary
+*.webm binary
