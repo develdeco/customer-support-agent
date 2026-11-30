@@ -20,7 +20,7 @@ local fastembed embeddings, OpenTelemetry to Langfuse, and a small React + Vite 
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph web["web: React + Vite"]
     chat[Customer chat]
     inbox[Handoff inbox]
@@ -31,8 +31,8 @@ flowchart LR
   review --> api
   api --> runner[Turn runner]
   runner --> guard["TurnGuard: confirmations, reply checks"]
-  runner --> graph
-  subgraph graph["LangGraph agent, stateless per turn"]
+  runner --> agent
+  subgraph agent["LangGraph agent, stateless per turn"]
     route["route: Haiku 5.5"] --> resolve["resolve: Opus 5.5"]
     resolve <--> toolsnode[tools]
     route --> handoff[handoff path]
