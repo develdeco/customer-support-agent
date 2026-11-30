@@ -106,7 +106,9 @@ function ReviewList({ session, signOut }: { session: Session; signOut: () => voi
                   </td>
                   <td className="num">{r.turn_count}</td>
                   <td className="num">{r.tool_call_count}</td>
-                  <td>{r.source_article_ids.join(", ") || "-"}</td>
+                  <td>
+                    <ArticleIds ids={r.source_article_ids} empty="-" />
+                  </td>
                   <td className="num">{money(r.total_cost_usd)}</td>
                   <td className="num">
                     {ms(r.latency_p50_ms)} / {ms(r.latency_max_ms)}
@@ -196,7 +198,9 @@ function ReviewDetailView({ id, session }: { id: string; session: Session }) {
         </div>
         <div>
           <dt>Sources</dt>
-          <dd>{c.source_article_ids.join(", ") || "none"}</dd>
+          <dd>
+            <ArticleIds ids={c.source_article_ids} empty="none" />
+          </dd>
         </div>
         <div>
           <dt>Started</dt>
@@ -334,5 +338,20 @@ function TurnCard({ turn: t }: { turn: TurnView }) {
         </div>
       )}
     </li>
+  );
+}
+
+/** Article ids joined with commas; each id stays on one line (never "KB-" / "007"). */
+function ArticleIds({ ids, empty }: { ids: string[]; empty: string }) {
+  if (ids.length === 0) return <>{empty}</>;
+  return (
+    <>
+      {ids.map((id, i) => (
+        <span key={id}>
+          {i > 0 && ", "}
+          <span className="article-id">{id}</span>
+        </span>
+      ))}
+    </>
   );
 }

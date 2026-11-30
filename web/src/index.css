@@ -851,7 +851,8 @@ body,
   overflow-wrap: anywhere;
 }
 
-/* Citation ids never break mid-id (KB-/007). */
-.cite {
+/* Citation and article ids never break mid-id (KB-/007). */
+.cite,
+.article-id {
   white-space: nowrap;
 }
