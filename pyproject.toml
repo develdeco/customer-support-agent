@@ -63,7 +63,15 @@ ignore = [
 
 [tool.pyright]
 include = ["src", "tests", "evals", "scripts"]
-exclude = ["web", "evals/reports", "**/node_modules", "**/__pycache__", ".venv"]
+# record_demo.py declares its own dependencies (PEP 723) and runs in its own uv environment.
+exclude = [
+  "web",
+  "evals/reports",
+  "scripts/record_demo.py",
+  "**/node_modules",
+  "**/__pycache__",
+  ".venv",
+]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
 venvPath = "."
