@@ -85,9 +85,8 @@ checks every order number and article id against the seed data and `kb_labels.ya
   verdict is its weakest turn.
 * **Judge agreement**: the judge is run on `judge/handlabeled_v1.yaml` (15 items: grounded,
   ungrounded, wrong citation, partially grounded). The report shows verdict agreement, citation
-  agreement, Cohen's kappa and the confusion matrix. **The labels were written by the eval author,
-  an AI agent, by reading the excerpts; they are not human labels.** Replace them with human
-  labels before reading the agreement as accuracy.
+  agreement, Cohen's kappa and the confusion matrix. **The labels are not human-reviewed.**
+  Replace them with human labels before reading the agreement as accuracy.
 * **Escalation**: precision and recall over cases that label `expect.escalation`.
 * **Cost and latency**: cost per conversation is the sum of `turns.cost_usd` (agent only; the
   simulator and judge cost is reported separately). Latency is the sum of agent turn latencies per

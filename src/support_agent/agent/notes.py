@@ -2,8 +2,8 @@
 
 The note (verification state, pending confirmations, the customer's button click) is appended
 right after the customer's message so the cached prefix stays untouched. The preferred wire
-format is a mid-conversation `{"role": "system"}` message, which the claude-api skill documents as
-supported on Opus 5.5 and Haiku 5.5 but which has not been verified against the live API.
+format is a mid-conversation `{"role": "system"}` message, which Anthropic documents as supported
+on Opus 5.5 and Haiku 5.5; the tests make no API calls, so they cannot confirm it.
 If the live API rejects it, set SESSION_NOTE_FORMAT = "text_block" (one constant, nothing else
 changes): the note then travels as a second, clearly delimited text block of the user message.
 """

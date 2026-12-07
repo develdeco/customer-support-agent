@@ -1,6 +1,7 @@
-# USD per 1M tokens. Source: Anthropic first-party API prices as listed in the claude-api skill
-# (models table cached 2026-11-03); cache write = 5-minute ephemeral write (1.25x input),
-# cache read = 0.05x input (Opus, Sonnet) or 0.1x (Haiku). See docs/research/anthropic-sdk.md.
+# USD per 1M tokens. Source: Anthropic first-party API prices as of 2026-11-03;
+# cache write = 5-minute ephemeral write (1.25x input),
+# cache read = 0.05x input (Opus, Sonnet) or 0.1x (Haiku).
+# See docs/inside-notes/research/anthropic-sdk.md.
 # Haiku 5.5 uses the <=100K-token prompt rate card (our prompts are far below 100K).
 # A model missing here makes cost "unknown" instead of wrong.
 models:

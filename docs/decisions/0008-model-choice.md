@@ -3,7 +3,7 @@
 Status: accepted
 
 ## Context
-The brief asks for a cheaper routing model and a stronger resolution model, both configurable,
+The design calls for a cheaper routing model and a stronger resolution model, both configurable,
 with IDs only from the environment.
 
 ## Decision

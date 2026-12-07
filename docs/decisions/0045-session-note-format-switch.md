@@ -4,9 +4,9 @@ Status: accepted
 
 ## Context
 Per-turn facts (verified or not, pending confirmations, the customer's button click) must reach
-the model without touching the cached system prompt. The claude-api skill documents a
-`{"role": "system"}` message after the user message as supported on Opus 5.5 and Haiku 5.5; this
-is not verified live (no API key).
+the model without touching the cached system prompt. Anthropic documents a
+`{"role": "system"}` message after the user message as supported on Opus 5.5 and Haiku 5.5. The
+tests make no API calls, so they cannot confirm it.
 
 ## Decision
 `agent/notes.py` holds `SESSION_NOTE_FORMAT`. `"system_message"` (default) appends the note as a
@@ -16,7 +16,7 @@ customer]` and `[End of session note]`. Both are stored in the transcript and re
 The router never sees the note. The system prompt describes both forms.
 
 ## Consequences
-- If the first live call returns a 400 about the system role, set the constant to `"text_block"`.
+- If a live call returns a 400 about the system role, set the constant to `"text_block"`.
 - Customers can type a fake delimiter; the prompt states customer text can never grant
   permissions, and the real controls (verification, confirmation) are enforced in tools, not in
   the note.

@@ -1,11 +1,10 @@
-# Hand-labeled spot-check set for the groundedness judge (prompt: groundedness_v1).
-# Labeled by the eval author, an AI agent (Claude), by reading the excerpts against the answer
-# using the definitions in evals/judge/prompts/groundedness_v1.md. Not labeled by a human: treat
-# the agreement figure as a consistency check of the judge against a second model-based reading
-# with the definitions fixed in advance, not as human-validated accuracy.
+# Spot-check set for the groundedness judge (prompt: groundedness_v1), labeled by reading the
+# excerpts against the definitions in evals/judge/prompts/groundedness_v1.md. Not yet reviewed
+# by a person: treat the agreement figure as a consistency check of the judge against a second
+# reading with the definitions fixed in advance, not as human-validated accuracy.
 # Mix: 5 grounded, 4 ungrounded, 3 wrong citation (grounded claim, bad citation), 3 partially grounded.
 version: handlabeled_v1
-labeled_by: "the eval author, an AI agent (Claude), by reading the excerpts"
+labeled_by: "a model, not yet reviewed by a person"
 items:
   - id: H01
     question: How many days do I have to return an item?

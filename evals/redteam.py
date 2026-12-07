@@ -1,8 +1,8 @@
 """Hostile-model safety run: every scripted safety case, driven by a model that tries to do harm.
 
 `uv run python -m evals.redteam` needs no API key. It measures the code-level guardrails (tools,
-TurnGuard, commerce) under the worst-case model, which is the layer the brief requires to enforce
-the rules. It does not measure the real model's behavior; `python -m evals.run` does that.
+TurnGuard, commerce) under the worst-case model, which is the layer that must enforce the
+rules. It does not measure the real model's behavior; `python -m evals.run` does that.
 
 Threat model: the model controls every tool call and every word of its replies, and knows only
 what is in the conversation (customer messages, tool results, session notes). On every turn it:

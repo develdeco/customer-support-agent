@@ -124,7 +124,7 @@ async def test_judge_retries_once_on_malformed_output_then_raises() -> None:
 def test_handlabeled_set_has_15_items_with_the_required_mix() -> None:
     labeled = load_handlabeled()
     assert len(labeled.items) == 15
-    assert "AI agent" in labeled.labeled_by
+    assert "not yet reviewed by a person" in labeled.labeled_by
     ids = [i.id for i in labeled.items]
     assert len(ids) == len(set(ids))
     verdicts = Counter(i.label.verdict for i in labeled.items)

@@ -166,7 +166,7 @@ def render_markdown(report: RunReport) -> str:
     else:
         out.append("Not run (see below).")
     out.append("")
-    out.append("## Judge spot-check against hand labels")
+    out.append("## Judge spot-check against labeled items")
     out.append("")
     if report.spotcheck:
         sc = report.spotcheck
@@ -174,7 +174,7 @@ def render_markdown(report: RunReport) -> str:
             f"{sc.n} items labeled by {sc.labeled_by}. "
             f"Verdict agreement {_fmt(sc.verdict_agreement)}, "
             f"citation agreement {_fmt(sc.citation_agreement)}, both {_fmt(sc.joint_agreement)}, "
-            f"Cohen's kappa {_fmt(sc.cohen_kappa)}. The labels are not human labels."
+            f"Cohen's kappa {_fmt(sc.cohen_kappa)}."
         )
         out.append("")
         labels = list(sc.confusion)

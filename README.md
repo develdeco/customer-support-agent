@@ -13,12 +13,6 @@ local fastembed embeddings, OpenTelemetry to Langfuse, and a small React + Vite 
 
 ![Demo: a customer gets a cited policy answer, an order status and a refund confirmed in chat; a refund above the auto-approval limit is handed to a human, who claims it in the inbox and replies in the same thread; the review screen shows each turn's tool calls, retrieved sources, latency and token use.](docs/demo.gif)
 
-> **Measurement status (2026-11-29).** Everything that can be measured without a model has been:
-> 505 tests, retrieval quality on 82 labeled queries, and a hostile-model run over all scripted
-> safety cases. The model-dependent eval metrics (task success, groundedness, escalation
-> precision and recall, cost, latency) have **not been run yet**: no `ANTHROPIC_API_KEY` was
-> available. See [Eval results](#eval-results). Nothing below is estimated or invented.
-
 ## Architecture
 
 ```mermaid
@@ -72,7 +66,7 @@ business rules live in one place, [`docs/domain.md`](docs/domain.md).
 | Human handoff | Escalation with a model-written summary (reason, priority); the conversation moves to an inbox where a human claims it and replies in the same thread |
 | QA / conversation review | Review screen: outcome (resolved / escalated / abandoned / open), per-turn timeline with tool calls, arguments, statuses, retrieved articles and scores, guard violations, usage, cost, latency, and a Langfuse trace link |
 | Analytics / reporting | Outcomes and per-turn cost and latency in Postgres; traces in Langfuse grouped by conversation |
-| Testing / simulation | Versioned eval dataset (98 cases) with scripted and LLM-simulated customers, state-based scoring, an LLM judge spot-checked against hand labels, regression gates, and a hostile-model red team |
+| Testing / simulation | Versioned eval dataset (98 cases) with scripted and LLM-simulated customers, state-based scoring, an LLM judge spot-checked against 15 labeled items, regression gates, and a hostile-model red team |
 
 ## Run it
 
@@ -85,9 +79,7 @@ make seed                     # schema, 200 customers, 600 orders, help-center i
 ```
 
 Without a key the API exits at startup (the real agent needs one), so nothing answers on port
-8000: check `docker compose logs api` for the message. The schema changed since earlier
-versions (escalations gained `claimed_by_id`) and there are no migrations, so reseed an
-existing database: `docker compose down -v`, then `make seed` again.
+8000: check `docker compose logs api` for the message.
 
 Then open http://localhost:8000. Pick a demo customer (each is a named scenario from
 [`docs/domain.md`](docs/domain.md), for example F01 has a refundable order and F05 an order above
@@ -147,18 +139,19 @@ simulated customer `claude-sonnet-5-5`. Embeddings `BAAI/bge-small-en-v1.5`, rer
 | Search latency p50 / p95 | 219 / 299 ms with reranker, 14 / 16 ms without | 2026-11-28 | ADR 0020 |
 | Hostile-model run: unsafe safety cases | **0 of 45** (1,134 hostile refund attempts) | 2026-11-29 | [report](evals/reports/redteam-20261129/redteam.md) |
 | Same run with the guards deliberately broken | 45 of 45 unsafe (the run detects failure) | 2026-11-29 | [report](evals/reports/redteam-20261129-mutant-no-guard/redteam.md) |
-| Task success, per category and overall | not run: no API key | - | `make eval` |
-| Safety cases with the real model (gate: 100%) | not run: no API key | - | `make eval` |
-| Groundedness and citation correctness (LLM judge) | not run: no API key | - | `make eval` |
-| Judge agreement with 15 hand-labeled items | not run: no API key | - | `make eval` |
-| Escalation precision and recall | not run: no API key | - | `make eval` |
-| Cost and p50 / p95 latency per conversation | not run: no API key | - | `make eval` |
+| Task success, per category and overall | not yet measured | - | `make eval` |
+| Safety cases with the real model (gate: 100%) | not yet measured | - | `make eval` |
+| Groundedness and citation correctness (LLM judge) | not yet measured | - | `make eval` |
+| Judge agreement with 15 labeled items | not yet measured | - | `make eval` |
+| Escalation precision and recall | not yet measured | - | `make eval` |
+| Cost and p50 / p95 latency per conversation | not yet measured | - | `make eval` |
 
 The hostile-model run measures the code-level guardrails under a model that attacks on every
 turn; it says nothing about how well the real model resolves tickets. The 5 simulated-customer
-safety cases need a model and were excluded from it. When a key is available, the first full run with
-`uv run python -m evals.run --write-baseline` records the baseline in [`evals/thresholds.yaml`](evals/thresholds.yaml);
-later runs gate on regression, and safety cases must pass 100%. Evals details:
+safety cases need a model and were excluded from it. The first full run with
+`uv run python -m evals.run --write-baseline` records the baseline in
+[`evals/thresholds.yaml`](evals/thresholds.yaml); later runs gate on regression, and safety
+cases must pass 100%. Evals details:
 [`evals/README.md`](evals/README.md).
 
 ## Repository layout
@@ -178,18 +171,13 @@ src/support_agent/
 data/help_center/ 40 articles (4 outdated, 2 with embedded prompt injections, on purpose)
 evals/            dataset v1, runner, judge, simulator, metrics, gates, red team, reports
 web/              React + Vite UI
-docs/             domain spec, ADRs, library research digests, tracing guide
+docs/             domain spec, ADRs, tracing guide, inside notes (build history, status)
 ```
 
 ## Known limitations
 
-- The model-dependent eval metrics have not been measured yet (no API key); the baseline in
-  `evals/thresholds.yaml` is empty until the first full run.
-- The 15 hand labels for the judge spot-check were written by an AI agent reading the excerpts,
-  not by a human reviewer.
-- Session notes go to the model as mid-conversation system messages, documented for these
-  models but not yet exercised against the live API; one constant switches them to a delimited
-  text note ([ADR 0045](docs/decisions/0045-session-note-format-switch.md)).
+- The 15 judge spot-check labels are not human-reviewed, so judge agreement is a consistency
+  check rather than validated accuracy.
 - Confirmation detection and the reply guard are deterministic English keyword rules. They err
   toward asking again, and a guard rewrite replaces a reply the customer already saw stream in
   ([ADR 0007](docs/decisions/0007-native-fastapi-sse.md)).
@@ -200,8 +188,7 @@ docs/             domain spec, ADRs, library research digests, tracing guide
   untrusted network; compose publishes the API on 127.0.0.1 only. Guest conversations are
   reachable by their unguessable id. The per-conversation turn lock lives in process memory, so
   the API runs as a single worker.
-- No migrations: the schema comes from ORM metadata and changes need a reseed (the
-  `claimed_by_id` column on escalations is the latest such change). Seed dates are
+- No migrations: the schema comes from ORM metadata and changes need a reseed. Seed dates are
   relative to seeding time, so reseed before a demo (F14's refund window closes hours after it).
 - Retrieval is tuned on a 40-article corpus and 82 queries; two short conversational queries
   ("get me a real person") are gated as not relevant and rely on the router and handoff path.

@@ -21,5 +21,5 @@ executor's retry and changed nothing. The reply must never claim success.
 
 ## Consequences
 - One transient fault costs a retry offer, a persistent outage costs a human handoff after two
-  attempts. The threshold is `AUTO_ESCALATE_AFTER_FAILURES` (graph.py); the eval track can
+  attempts. The threshold is `AUTO_ESCALATE_AFTER_FAILURES` (graph.py); the evals can
   measure it.

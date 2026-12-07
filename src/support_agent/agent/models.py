@@ -32,7 +32,7 @@ class AnthropicChatModel:
     """Streams every call so text deltas reach the UI as they arrive.
 
     The SDK's own OpenTelemetry spans are disabled: our tracing owns the generation span and
-    its token usage (see docs/research/anthropic-sdk.md section 10)."""
+    its token usage (see docs/inside-notes/research/anthropic-sdk.md section 10)."""
 
     def __init__(
         self, *, api_key: str | None, timeout_seconds: float, max_retries: int = 2

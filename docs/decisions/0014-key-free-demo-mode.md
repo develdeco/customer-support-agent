@@ -3,8 +3,8 @@
 Status: accepted
 
 ## Context
-ADR 0012 makes the API refuse to start without model configuration. Reviewers and CI still need
-to run the product end to end (compose, seed, the three screens) without an Anthropic key.
+ADR 0012 makes the API refuse to start without model configuration. Anyone trying the product,
+and CI, still need to run it end to end (compose, seed, the three screens) without an Anthropic key.
 
 ## Decision
 `LLM_PROVIDER=demo` swaps only the chat model for a rule-based stand-in

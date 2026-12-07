@@ -5,7 +5,7 @@ Status: accepted
 ## Context
 Prompt caching renders `tools -> system -> messages`; preserved thinking (Opus 5.5) requires
 `system`, `tools` and all earlier messages to be byte-identical to when a thinking block was
-produced (docs/research/anthropic-sdk.md sections 3, 5, 8). Forced `tool_choice` (any/tool) is
+produced (docs/inside-notes/research/anthropic-sdk.md sections 3, 5, 8). Forced `tool_choice` (any/tool) is
 a 400 on Opus 5.5, but `{"type": "none"}` is allowed. `ModelCall` has no `tool_choice` field.
 
 ## Decision
@@ -21,6 +21,6 @@ a 400 on Opus 5.5, but `{"type": "none"}` is allowed. `ModelCall` has no `tool_c
 ## Consequences
 - Tests assert identical system and tools across calls and turns, prefix-stable messages, and an
   exact replay of the previous turn's stored transcript.
-- Cache hits and thinking binding are not verifiable offline (prefix is under 512 tokens in tests
-  and there is no API key); the first live run should check `cache_read_input_tokens` on turn 2.
+- Cache hits and thinking binding are not verifiable offline (the prefix is under 512 tokens in
+  tests, which make no API calls); a live run shows them as `cache_read_input_tokens` on turn 2.
 - Editing `RESOLVER_SYSTEM` or the tool definitions invalidates caches of running conversations.

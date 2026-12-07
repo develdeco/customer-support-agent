@@ -1,4 +1,4 @@
-# Targets from the brief: dev, test, eval, seed. Windows without make: see README "Run".
+# Main targets: dev, test, eval, seed. Windows without make: see README "Run".
 .PHONY: dev down seed test test-unit lint typecheck check-text eval redteam check web
 
 dev:            ## build and start Postgres + API/web at http://localhost:8000

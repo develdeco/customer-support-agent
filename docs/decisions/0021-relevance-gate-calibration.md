@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 `SearchResponse.relevant` tells the agent to say "I could not find that" and offer a human. The
-skeleton gate (cosine >= 0.35 or any full-text match) reported every query relevant: no-answer
+initial gate (cosine >= 0.35 or any full-text match) reported every query relevant: no-answer
 accuracy 0.000 on the 10 unanswerable queries, so the agent would always answer from the
 nearest article. Cosine similarity with bge-small is 0.46-0.72 for off-topic queries, so a low
 fixed threshold can never fire.

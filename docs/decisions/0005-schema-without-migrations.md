@@ -3,7 +3,7 @@
 Status: accepted
 
 ## Context
-A POC with a seed-from-scratch workflow; the schema changed often during the build.
+A POC with a seed-from-scratch workflow and a schema that still changes often.
 
 ## Decision
 SQLAlchemy ORM models are the schema source; `init_schema` creates the pgvector extension and

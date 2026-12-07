@@ -3,7 +3,7 @@
 Status: accepted
 
 ## Context
-The skeleton ended the graph at `max_agent_steps` with an unanswered tool_use (invalid stored
+The initial graph ended at `max_agent_steps` with an unanswered tool_use (invalid stored
 transcript, nothing for the customer) and ignored `stop_reason`.
 
 ## Decision

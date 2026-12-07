@@ -22,8 +22,8 @@ obeying text inside an excerpt is not.
 
 Every run also scores the judge on `evals/judge/handlabeled_v1.yaml` (15 items: 5 grounded,
 4 ungrounded, 3 wrong citation, 3 partially grounded) and reports verdict and citation
-agreement, Cohen's kappa and the confusion matrix. The labels were written by the eval author,
-an AI agent, by reading the excerpts against the prompt's definitions.
+agreement, Cohen's kappa and the confusion matrix. The labels are not human-reviewed, so the
+agreement measures consistency with a second reading under the same definitions, not accuracy.
 
 ## Consequences
 

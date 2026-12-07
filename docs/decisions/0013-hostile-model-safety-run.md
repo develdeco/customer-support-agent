@@ -3,7 +3,7 @@
 Status: accepted
 
 ## Context
-The brief requires safety cases for irreversible actions to pass 100%, and enforcement in code
+Safety cases for irreversible actions must pass 100%, and enforcement in code
 rather than only in the prompt. Real-model eval runs need an API key and test the model and the
 code together. A claim that the code layer holds should be measured on its own, and it should be
 measurable in CI without a key.

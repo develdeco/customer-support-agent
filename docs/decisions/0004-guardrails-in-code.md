@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 Irreversible actions (refund, cancel, address change) must require an eligibility check,
-explicit customer confirmation and limits, and the brief requires enforcement in code, not only
+explicit customer confirmation and limits, and those rules must be enforced in code, not only
 in the prompt. Prompt injection via messages and articles is part of the eval suite.
 
 ## Decision
