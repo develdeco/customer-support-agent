@@ -13,10 +13,6 @@ local fastembed embeddings, OpenTelemetry to Langfuse, and a small React + Vite 
 
 ![Demo: a customer gets a cited policy answer, an order status and a refund confirmed in chat; a refund above the auto-approval limit is handed to a human, who claims it in the inbox and replies in the same thread; the review screen shows each turn's tool calls, retrieved sources, latency and token use.](docs/demo.gif)
 
-*Recorded 2026-11-30 in demo mode: a rule-based stand-in replaces the model, so replies quote the
-help center instead of composing an answer. Tools, guardrails, retrieval, handoff and review are
-the real code. Re-record against the running app with `uv run scripts/record_demo.py`.*
-
 > **Measurement status (2026-11-29).** Everything that can be measured without a model has been:
 > 505 tests, retrieval quality on 82 labeled queries, and a hostile-model run over all scripted
 > safety cases. The model-dependent eval metrics (task success, groundedness, escalation
