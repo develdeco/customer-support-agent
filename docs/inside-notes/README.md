@@ -54,8 +54,10 @@ example before the first real-model eval run.
 - **Deliverables:** small commits on main; a README with a diagram, a feature-to-product mapping,
   run instructions, eval results with date and model IDs, and limitations; ADRs.
 
-## Status (2026-12-07)
+## Status (2026-12-08)
 
+- **Published:** the repository is public since 2026-12-08, after a clean publish-safety scan of
+  the full history. Secret scanning, push protection and private vulnerability reporting are on.
 - **Measured without a model:** 505 tests; retrieval on 82 labeled queries (ADRs 0020, 0021); the
   hostile-model run, 0 of 45 safety cases unsafe, and 45 of 45 with the guards broken
   (2026-11-29).
@@ -82,7 +84,6 @@ example before the first real-model eval run.
    limitation line.
 5. Re-record `docs/demo.gif` with the real model: seed, reset conversations, then
    `uv run scripts/record_demo.py`.
-6. When ready, make the repository public, after the publish-safety checks.
 
 ## Judge spot-check labels
 
