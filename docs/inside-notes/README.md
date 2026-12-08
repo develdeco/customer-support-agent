@@ -153,6 +153,13 @@ Also from the README (removed 2026-12-07):
     text note (ADR 0045)."
   - "(the `claimed_by_id` column on escalations is the latest such change)"
 
+Row in the README command table (removed 2026-12-08, because the GIF recorder is for internal
+use):
+
+```markdown
+| `uv run scripts/record_demo.py` | Re-record `docs/demo.gif` by driving the running app in a headless browser (seed first) |
+```
+
 ### Other files (reworded 2026-12-07)
 
 | File | Original wording |

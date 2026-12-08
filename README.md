@@ -110,7 +110,6 @@ Other targets:
 | `make lint`, `make typecheck`, `make check-text` | ruff, pyright, and a check for stray em dashes, home paths and real-looking emails |
 | `uv run python -m support_agent.retrieval.bench` | Retrieval benchmark (recall@5, MRR, latency) on its own Postgres container |
 | `uv run python -m support_agent.api.devserver` | API on 127.0.0.1:8000 in demo mode; pair with `cd web && npm run dev` for UI work |
-| `uv run scripts/record_demo.py` | Re-record `docs/demo.gif` by driving the running app in a headless browser (seed first) |
 
 On Windows without `make`, run the command each target shows in the [Makefile](Makefile), for
 example `docker compose run --rm api support-agent seed` and `uv run pytest`. Docker publishes
